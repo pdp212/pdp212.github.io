@@ -83,4 +83,28 @@ describe('RunTestsStep Unit Tests', () => {
     assert.equal(result.success, true);
     assert.ok(durationMs < 5000, `Validation should complete quickly, took ${durationMs}ms`);
   });
+
+  it('regression: verifies scripts/validate.js succeeds against current repository data layer without ETIMEDOUT', async () => {
+    const pipelineId = `test-run-regression-${Date.now()}`;
+    const context: PipelineContext = {
+      pipelineId,
+      isDryRun: false,
+      config: {
+        portfolioPath: rootDir,
+        testCommands: ['node scripts/validate.js'],
+      } as any,
+      logger: new PipelineLogger({ minLevel: 'WARN' }),
+      stateStore: new PipelineStateStore(pipelineId, false),
+      items: [],
+      currentStage: 'VERIFYING_GIT',
+    };
+
+    const step = new RunTestsStep();
+    const result = await step.execute(context);
+
+    assert.equal(result.success, true);
+    assert.equal(result.stage, 'RUNNING_TESTS');
+    assert.equal(context.currentStage, 'READY_TO_COMMIT');
+  });
 });
+

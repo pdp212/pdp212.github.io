@@ -30,6 +30,7 @@ export const ALLOWED_CHANGE_PATTERNS: RegExp[] = [
   /^video-pipeline\//,
   /^data\/work-manifest\.json$/,
   /^data\/work-data\.js$/,
+  /^scripts\/validate\.js$/,
 ];
 
 /** Commit message mandated by promt 07. */

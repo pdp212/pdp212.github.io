@@ -20,7 +20,7 @@
 (function () {
   'use strict';
 
-  var DEFAULT_MANIFEST_URL = 'https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/work-manifest.json';
+  var DEFAULT_MANIFEST_URL = 'data/work-manifest.json';
   var PRODUCTION_R2_STREAM_URL = 'https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/WED_PHUNGTUONG.wed.mp4';
 
   // R2 Fallback: streams directly from Cloudflare R2 — zero local Git MP4 dependency

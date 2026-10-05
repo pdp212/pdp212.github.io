@@ -1,6 +1,7 @@
 /**
  * scripts/validate.js — Portfolio Integrity Validator
- * Validates file structure, script references, asset links, SEO, accessibility, and design constraints
+ * Validates file structure, script references, asset links, SEO, accessibility, and design constraints.
+ * Implements safe, non-blocking file reads with robust error diagnostics.
  */
 
 const fs = require('fs');
@@ -24,18 +25,66 @@ function warn(msg) {
   warnCount++;
 }
 
-console.log('\n=== RUNNING PORTFOLIO INTEGRITY AUDIT ===\n');
+/**
+ * Robust file reader with size validation, binary rejection, and descriptor fallback.
+ * Prevents memory exhaustion from video files and handles Darwin/APFS FileProvider sync latency.
+ */
+function safeReadFile(filePath, description = 'file') {
+  const resolved = path.resolve(rootDir, filePath);
 
-// 1. Check index.html exists
-const indexPath = path.join(rootDir, 'index.html');
-if (!fs.existsSync(indexPath)) {
-  fail('index.html is missing!');
-  process.exit(1);
-} else {
-  pass('index.html exists');
+  if (!fs.existsSync(resolved)) {
+    fail(`Required ${description} does not exist: ${filePath}`);
+    return null;
+  }
+
+  const ext = path.extname(resolved).toLowerCase();
+  const binaryExtensions = ['.mp4', '.mov', '.mkv', '.avi', '.webm', '.mxf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.pdf'];
+  if (binaryExtensions.includes(ext)) {
+    fail(`Security violation: attempt to read binary file as text: ${filePath}`);
+    return null;
+  }
+
+  let stat;
+  try {
+    stat = fs.statSync(resolved);
+  } catch (err) {
+    fail(`Unable to stat ${description} (${filePath}): ${err.message}`);
+    return null;
+  }
+
+  const MAX_TEXT_FILE_SIZE = 10 * 1024 * 1024; // 10MB limit
+  if (stat.size > MAX_TEXT_FILE_SIZE) {
+    fail(`File size exceeds 10MB safety limit (${(stat.size / 1024 / 1024).toFixed(2)} MB): ${filePath}`);
+    return null;
+  }
+
+  try {
+    return fs.readFileSync(resolved, 'utf-8');
+  } catch (primaryErr) {
+    // Fallback: file descriptor read to bypass potential C++ readFileUtf8 kernel coordination timeout
+    try {
+      const fd = fs.openSync(resolved, 'r');
+      const buffer = Buffer.alloc(stat.size);
+      fs.readSync(fd, buffer, 0, stat.size, 0);
+      fs.closeSync(fd);
+      return buffer.toString('utf-8');
+    } catch (fallbackErr) {
+      fail(`Failed to read ${description} (${filePath}): ${primaryErr.message} (Fallback error: ${fallbackErr.message})`);
+      return null;
+    }
+  }
 }
 
-const indexContent = fs.readFileSync(indexPath, 'utf-8');
+console.log('\n=== RUNNING PORTFOLIO INTEGRITY AUDIT ===\n');
+
+// 1. Check index.html exists and read safely
+const indexPath = 'index.html';
+const indexContent = safeReadFile(indexPath, 'index.html');
+if (!indexContent) {
+  fail('index.html is unreadable or missing!');
+  process.exit(1);
+}
+pass('index.html exists');
 
 // 2. Check script tags in index.html
 const scriptRegex = /<script\s+src="([^"]+)"/g;
@@ -83,9 +132,9 @@ forbiddenFonts.forEach((font) => {
   }
 });
 
-const stylePath = path.join(rootDir, 'style.css');
-if (fs.existsSync(stylePath)) {
-  const styleContent = fs.readFileSync(stylePath, 'utf-8');
+const stylePath = 'style.css';
+const styleContent = safeReadFile(stylePath, 'style.css');
+if (styleContent) {
   forbiddenFonts.forEach((font) => {
     if (styleContent.includes(font)) {
       fail(`style.css contains forbidden font: "${font}"`);
@@ -123,27 +172,85 @@ if (linkAuditPass) {
   pass('All target="_blank" links include rel="noopener noreferrer"');
 }
 
-// 6. Check .env is not in git
+// 6. Check .env and video protection in .gitignore
 console.log('\nAuditing Security & Secrets:');
-const gitignorePath = path.join(rootDir, '.gitignore');
-if (fs.existsSync(gitignorePath)) {
-  const gitignore = fs.readFileSync(gitignorePath, 'utf-8');
-  if (gitignore.includes('.env')) {
+const gitignoreContent = safeReadFile('.gitignore', '.gitignore');
+if (gitignoreContent) {
+  if (gitignoreContent.includes('.env')) {
     pass('.env is protected in .gitignore');
   } else {
     fail('.env is NOT in .gitignore!');
   }
+  if (gitignoreContent.includes('assets/transitions/*.mp4')) {
+    pass('Transition MP4 binaries are protected in .gitignore');
+  } else {
+    warn('assets/transitions/*.mp4 rule missing in .gitignore');
+  }
 }
 
-// 7. Verify Data Layer files
+// 7. Verify Data Layer files and manifest integrity
 console.log('\nVerifying Data Layer modules:');
-const requiredData = ['profile.js', 'projects.js', 'work-mock.js', 'about.js', 'contact.js'];
+const requiredData = ['profile.js', 'projects.js', 'work-data.js', 'work-mock.js', 'about.js', 'contact.js'];
 requiredData.forEach((f) => {
   const p = path.join(rootDir, 'data', f);
   if (fs.existsSync(p)) {
     pass(`data/${f} exists`);
   } else {
     fail(`data/${f} missing!`);
+  }
+});
+
+// 7b. Verify work-data.js configuration
+const workDataContent = safeReadFile('data/work-data.js', 'data/work-data.js');
+if (workDataContent) {
+  if (workDataContent.includes('r2.dev/work-manifest.json')) {
+    fail('data/work-data.js points to stale R2 manifest URL instead of data/work-manifest.json');
+  } else if (workDataContent.includes('data/work-manifest.json')) {
+    pass('data/work-data.js correctly points to data/work-manifest.json');
+  }
+}
+
+// 7c. Verify work-manifest.json integrity
+const manifestContent = safeReadFile('data/work-manifest.json', 'data/work-manifest.json');
+if (manifestContent) {
+  try {
+    const manifest = JSON.parse(manifestContent);
+    if (Array.isArray(manifest) && manifest.length > 0) {
+      pass(`data/work-manifest.json contains ${manifest.length} valid video entries`);
+      let allValid = true;
+      manifest.forEach((entry, idx) => {
+        if (!entry.key || !entry.url || !entry.url.startsWith('https://') || !entry.url.includes('r2.dev')) {
+          fail(`Manifest entry #${idx + 1} (${entry.key || 'unknown'}) has invalid R2 URL`);
+          allValid = false;
+        }
+      });
+      if (allValid) {
+        pass('All manifest entries reference valid Cloudflare R2 streaming URLs');
+      }
+    } else {
+      fail('data/work-manifest.json must be a non-empty array');
+    }
+  } catch (err) {
+    fail(`data/work-manifest.json is malformed JSON: ${err.message}`);
+  }
+}
+
+// 7d. Verify Physical Transition MP4s (stat-only, NEVER read as UTF-8)
+console.log('\nVerifying Transition Video Assets (stat-only):');
+const requiredTransitions = [
+  'assets/transitions/intro.mp4',
+  'assets/transitions/home-to-work.mp4',
+  'assets/transitions/work-to-profile.mp4',
+  'assets/transitions/profile-to-contact.mp4',
+  'assets/transitions/contact-to-home.mp4',
+];
+requiredTransitions.forEach((t) => {
+  const p = path.join(rootDir, t);
+  if (fs.existsSync(p)) {
+    const stat = fs.statSync(p);
+    pass(`${t} (${(stat.size / 1024 / 1024).toFixed(1)} MB) present locally`);
+  } else {
+    fail(`Missing transition video: ${t}`);
   }
 });
 
@@ -214,7 +321,7 @@ requiredRoutes.forEach((r) => {
   }
 });
 
-// 9. Summary
+// Summary
 console.log('\n=== AUDIT SUMMARY ===');
 if (errorCount === 0) {
   console.log(`\nALL AUDITS PASSED! (Errors: 0, Warnings: ${warnCount})\n`);
