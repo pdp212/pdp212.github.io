@@ -141,14 +141,16 @@
       });
     }
 
-    // Viewport IntersectionObserver to pause/play featured video (respecting reduced motion)
+    // Viewport IntersectionObserver to pause/play muted featured video
     if (typeof IntersectionObserver !== 'undefined') {
-      var reducedMotionMq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
       var homeObserver = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           var video = entry.target;
           if (!video) return;
-          if (entry.isIntersecting && !(reducedMotionMq && reducedMotionMq.matches)) {
+          if (entry.isIntersecting) {
+            video.muted = true;
+            video.defaultMuted = true;
+            video.playsInline = true;
             var playPromise = video.play();
             if (playPromise !== undefined) playPromise.catch(function () { });
           } else {
@@ -160,11 +162,6 @@
       var fv = el('homeFeaturedVideo');
       if (fv) {
         homeObserver.observe(fv);
-        if (reducedMotionMq && typeof reducedMotionMq.addEventListener === 'function') {
-          reducedMotionMq.addEventListener('change', function (e) {
-            if (e.matches) fv.pause();
-          });
-        }
       }
     }
 

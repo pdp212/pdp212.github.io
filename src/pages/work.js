@@ -158,6 +158,10 @@
   function attachVideoSrc(video) {
     if (!video) return;
     if (!video.getAttribute('src') && video.dataset && video.dataset.src) {
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      video.autoplay = true;
       video.preload = 'metadata';
       video.src = video.dataset.src;
     }
@@ -165,10 +169,41 @@
 
   function detachVideoSrc(video) {
     if (!video) return;
+    video.autoplay = false;
+    video.dataset.wantPlay = '0';
     video.pause();
     if (video.getAttribute('src')) {
       video.removeAttribute('src');
       video.load();
+    }
+  }
+
+  function safePlayVideo(video) {
+    if (!video) return;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.dataset.wantPlay = '1';
+
+    var attemptPlay = function () {
+      if (!isWorkPageActive || video.dataset.wantPlay !== '1') return;
+      var playPromise = video.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(function () {
+          // Silently handle autoplay restrictions
+        });
+      }
+    };
+
+    attemptPlay();
+    if (video.readyState < 2 && !video.dataset.canplayBound) {
+      video.dataset.canplayBound = '1';
+      video.addEventListener('canplay', function onCanPlay() {
+        delete video.dataset.canplayBound;
+        if (isWorkPageActive && video.dataset.wantPlay === '1' && video.paused) {
+          attemptPlay();
+        }
+      }, { once: true });
     }
   }
 
@@ -206,7 +241,7 @@
       threshold: 0.01
     });
 
-    // Tier 2: Play only when screen enters near-viewport, respecting reduced motion
+    // Tier 2: Play muted preview when screen enters near-viewport
     playObserver = new IntersectionObserver(function (entries) {
       if (!isWorkPageActive) return;
       entries.forEach(function (entry) {
@@ -215,15 +250,11 @@
 
         if (entry.isIntersecting) {
           attachVideoSrc(video);
-          if (!isReducedMotion()) {
-            var playPromise = video.play();
-            if (playPromise !== undefined) {
-              playPromise.catch(function () {
-                // Silently handle autoplay restrictions
-              });
-            }
+          if (!window.__forceReducedMotion) {
+            safePlayVideo(video);
           }
         } else {
+          video.dataset.wantPlay = '0';
           video.pause();
         }
       });
@@ -237,20 +268,6 @@
       loadObserver.observe(screen);
       playObserver.observe(screen);
     });
-  }
-
-  if (window.matchMedia) {
-    var reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-    var syncWorkReducedMotion = function (event) {
-      if (event.matches) {
-        document.querySelectorAll('.cinema-screen-video').forEach(function (video) {
-          video.pause();
-        });
-      }
-    };
-    if (typeof reducedMotionQuery.addEventListener === 'function') {
-      reducedMotionQuery.addEventListener('change', syncWorkReducedMotion);
-    }
   }
 
   // ── Fullscreen Screening Actions (info/promt Section 9, 10, 11, 12, 13) ──
