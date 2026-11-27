@@ -9,8 +9,19 @@ function renderContactPage() {
   var container = el('page-contact');
   if (!container) return;
 
+  var esc = typeof escapeHtml === 'function' ? escapeHtml : function (v) { return v; };
+  var urlSafe = typeof safeUrl === 'function' ? safeUrl : function (v) { return v; };
+
   var phoneDisplay = c.phone.replace(/(\d{4})(\d{3})(\d{3})/, '$1 $2 $3');
   var icons = c.icons || {};
+  var safeEmail = esc(c.email);
+  var safeEmailHref = urlSafe('mailto:' + c.email);
+  var safeInquiryHref = urlSafe('mailto:' + c.email + '?subject=Project%20Inquiry%20%E2%80%94%20PDP%20Portfolio');
+  var safePhoneHref = urlSafe('tel:+84' + c.phone.replace(/^0/, ''));
+  var safePhoneDisplay = esc(phoneDisplay);
+  var safeContactLocation = esc(c.location);
+  var safeLinkedinUrl = c.socials.linkedin ? urlSafe(c.socials.linkedin) : '';
+  var safeBehanceUrl = c.socials.behance ? urlSafe(c.socials.behance) : '';
 
   container.innerHTML = ''
     + '<section class="section contact-section" aria-label="Contact Information">'
@@ -25,40 +36,40 @@ function renderContactPage() {
     +       '<div class="contact-availability-badge">● CURRENTLY OPEN FOR PRODUCTION &amp; FREELANCE</div>'
     +       '<p class="contact-subtext">Available for commercial cinematography, post-production supervision, documentary editing, and motion design worldwide.</p>'
     +       '<div class="contact-action-box">'
-    +         '<a href="mailto:' + c.email + '?subject=Project%20Inquiry%20%E2%80%94%20PDP%20Portfolio" class="btn-accent contact-cta-btn">Send Project Inquiry ↗</a>'
+    +         '<a href="' + safeInquiryHref + '" class="btn-accent contact-cta-btn">Send Project Inquiry ↗</a>'
     +       '</div>'
     +     '</div>'
     +     '<div class="contact-info fade-in" data-delay="200" id="contactInfo">'
     +       '<div class="contact-row">'
     +         '<span class="contact-label">'
-    +           (icons.email ? '<img src="' + icons.email + '" class="contact-icon" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:12px;opacity:0.85;">' : '')
+    +           (icons.email ? '<img src="' + urlSafe(icons.email) + '" class="contact-icon" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:12px;opacity:0.85;">' : '')
     +           'Email</span>'
-    +         '<a href="mailto:' + c.email + '" class="contact-value" id="contactEmail">' + c.email + '</a>'
+    +         '<a href="' + safeEmailHref + '" class="contact-value" id="contactEmail">' + safeEmail + '</a>'
     +       '</div>'
     +       '<div class="contact-divider" aria-hidden="true"></div>'
     +       '<div class="contact-row">'
     +         '<span class="contact-label">Hotline</span>'
-    +         '<a href="tel:+84' + c.phone.replace(/^0/, '') + '" class="contact-value" id="contactPhone">' + phoneDisplay + '</a>'
+    +         '<a href="' + safePhoneHref + '" class="contact-value" id="contactPhone">' + safePhoneDisplay + '</a>'
     +       '</div>'
     +       '<div class="contact-divider" aria-hidden="true"></div>'
     +       '<div class="contact-row">'
     +         '<span class="contact-label">'
-    +           (icons.location ? '<img src="' + icons.location + '" class="contact-icon" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:12px;opacity:0.85;">' : '')
+    +           (icons.location ? '<img src="' + urlSafe(icons.location) + '" class="contact-icon" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:12px;opacity:0.85;">' : '')
     +           'Location</span>'
-    +         '<span class="contact-value">' + c.location + '</span>'
+    +         '<span class="contact-value">' + safeContactLocation + '</span>'
     +       '</div>'
     +       '<div class="contact-divider" aria-hidden="true"></div>'
     +       '<div class="contact-links">'
-    +         (c.socials.linkedin ? '<a href="' + c.socials.linkedin + '" target="_blank" rel="noopener noreferrer" class="contact-platform-link" id="linkedinLink">' + (icons.linkedin ? '<img src="' + icons.linkedin + '" class="social-icon" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:8px;">' : '') + 'LinkedIn ↗</a>' : '')
-    +         (c.socials.behance  ? '<a href="' + c.socials.behance  + '" target="_blank" rel="noopener noreferrer" class="contact-platform-link" id="behanceLink">'  + (icons.behance  ? '<img src="' + icons.behance  + '" class="social-icon" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:8px;">' : '') + 'Behance ↗</a>'  : '')
+    +         (safeLinkedinUrl ? '<a href="' + safeLinkedinUrl + '" target="_blank" rel="noopener noreferrer" class="contact-platform-link" id="linkedinLink">' + (icons.linkedin ? '<img src="' + urlSafe(icons.linkedin) + '" class="social-icon" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:8px;">' : '') + 'LinkedIn ↗</a>' : '')
+    +         (safeBehanceUrl  ? '<a href="' + safeBehanceUrl  + '" target="_blank" rel="noopener noreferrer" class="contact-platform-link" id="behanceLink">'  + (icons.behance  ? '<img src="' + urlSafe(icons.behance)  + '" class="social-icon" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:8px;">' : '') + 'Behance ↗</a>'  : '')
     +       '</div>'
     +     '</div>'
     +   '</div>'
     +   '<footer class="site-footer" role="contentinfo">'
     +     '<div class="footer-inner">'
-    +       '<p class="footer-name">' + p.fullName + '</p>'
-    +       '<p class="footer-copy">© ' + (c.copyrightYear || 2026) + ' · All rights reserved · ' + p.location + '</p>'
-    +       '<p class="footer-slogan">' + p.slogan + '</p>'
+    +       '<p class="footer-name">' + esc(p.fullName) + '</p>'
+    +       '<p class="footer-copy">© ' + esc(c.copyrightYear || 2026) + ' · All rights reserved · ' + esc(p.location) + '</p>'
+    +       '<p class="footer-slogan">' + esc(p.slogan) + '</p>'
     +     '</div>'
     +   '</footer>'
     + '</section>';

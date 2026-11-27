@@ -172,13 +172,26 @@ async function run() {
       throw new Error(`First video URL "${firstUrl}" does not contain Cloudflare R2 domain`);
     }
 
-    // Verify DOM reel video src points to Cloudflare R2
-    const firstDomVideoSrc = await evaluate("document.querySelector('.cinema-screen-video').src");
-    console.log('   DOM reel video src:', firstDomVideoSrc);
-    const domHasR2 = firstDomVideoSrc.includes('.r2.dev');
-    console.log('   DOM reel video src points to Cloudflare R2:', domHasR2 ? '✓ PASS' : '✗ FAIL');
+    // Verify DOM reel lazy-loading: near-viewport screens attach .r2.dev src while offscreen screens stay deferred with data-src
+    const domVideoAudit = await evaluate(`
+      (() => {
+        const videos = Array.from(document.querySelectorAll('.cinema-screen-video'));
+        const loaded = videos.filter(v => !!v.getAttribute('src'));
+        const deferred = videos.filter(v => !v.getAttribute('src') && !!v.getAttribute('data-src'));
+        return {
+          total: videos.length,
+          loadedCount: loaded.length,
+          deferredCount: deferred.length,
+          firstLoadedSrc: loaded[0] ? loaded[0].src : '',
+          hasLazyAttr: videos.every(v => v.getAttribute('loading') === 'lazy' && v.hasAttribute('width') && v.hasAttribute('height'))
+        };
+      })()
+    `);
+    console.log('   DOM reel video lazy-loading audit:', JSON.stringify(domVideoAudit));
+    const domHasR2 = domVideoAudit.loadedCount > 0 && domVideoAudit.deferredCount > 0 && domVideoAudit.firstLoadedSrc.includes('.r2.dev') && domVideoAudit.hasLazyAttr;
+    console.log('   DOM reel video lazy-loading + R2 active:', domHasR2 ? '✓ PASS' : '✗ FAIL');
     if (!domHasR2) {
-      throw new Error(`DOM reel video src "${firstDomVideoSrc}" does not point to R2`);
+      throw new Error(`DOM reel lazy-loading check failed: ${JSON.stringify(domVideoAudit)}`);
     }
 
     // ── Verify Graceful Fallback Mock Mode ──
@@ -188,7 +201,7 @@ async function run() {
     await sleep(200);
     const fallbackSource = await evaluate("window.WorkData.getSource()");
     const fallbackVideosCount = await evaluate("window.WorkData.getVideos().length");
-    console.log('   Fallback source after 404:', fallbackSource, fallbackSource === 'fallback_mock' ? '✓ PASS' : '✗ FAIL');
+    console.log('   Fallback source after 404:', fallbackSource, fallbackSource === 'r2_fallback' ? '✓ PASS' : '✗ FAIL');
     console.log('   Fallback videos loaded:', fallbackVideosCount, fallbackVideosCount >= 1 ? '✓ PASS' : '✗ FAIL');
 
     // Restore production manifest
@@ -234,7 +247,7 @@ async function run() {
     const screenStyles = await evaluate(`
       (() => {
         const s = document.querySelector('.cinema-screen');
-        const v = s.querySelector('.cinema-screen-video');
+        const v = document.querySelector('.cinema-screen-video[src]') || s.querySelector('.cinema-screen-video');
         const metaTag = s.querySelector('.cinema-meta-tag');
         const comp = window.getComputedStyle(s);
         const compV = window.getComputedStyle(v);
@@ -245,8 +258,8 @@ async function run() {
           videoFit: compV.objectFit,
           tagOpacity: compTag.opacity,
           preload: v ? v.getAttribute('preload') : '',
+          loading: v ? v.getAttribute('loading') : '',
           muted: v ? v.muted : false,
-          hasAutoplay: v ? v.hasAttribute('autoplay') : false,
           hasPlaysinline: v ? v.hasAttribute('playsinline') : false
         };
       })()
@@ -254,9 +267,9 @@ async function run() {
     console.log('   Screen styling:', JSON.stringify(screenStyles));
     console.log('   Pointer cursor on screen:', screenStyles.cursor === 'pointer' ? '✓ PASS' : '✗ FAIL');
     console.log('   Video object-fit is cover:', screenStyles.videoFit === 'cover' ? '✓ PASS' : '✗ FAIL');
-    console.log('   Video preload is metadata:', screenStyles.preload === 'metadata' ? '✓ PASS' : '✗ FAIL');
+    console.log('   Video preload & lazy attributes:', (screenStyles.preload === 'metadata' || screenStyles.preload === 'none') && screenStyles.loading === 'lazy' ? '✓ PASS' : '✗ FAIL');
     console.log('   Video muted in reel preview:', screenStyles.muted ? '✓ PASS' : '✗ FAIL');
-    console.log('   Video autoplay & playsinline present:', (screenStyles.hasAutoplay && screenStyles.hasPlaysinline) ? '✓ PASS' : '✗ FAIL');
+    console.log('   Video playsinline present:', screenStyles.hasPlaysinline ? '✓ PASS' : '✗ FAIL');
 
     // STATE 05 & 06: WORK FULLSCREEN & FULLSCREEN PLAYING (CRITERIA 6)
     console.log('\n--- Testing STATE 05 & 06: FULLSCREEN PAUSES AUTO-SCROLL (Criterion 6) ---');

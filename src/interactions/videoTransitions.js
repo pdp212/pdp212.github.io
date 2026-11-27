@@ -71,6 +71,9 @@
     }
   };
 
+  // Video transitions are opt-in (assets/transitions/*.mp4 are not deployed to Pages by default)
+  var VIDEO_TRANSITIONS_ENABLED = window.__ENABLE_VIDEO_TRANSITIONS === true;
+
   var overlayEl = null;
   var videoEl = null;
   var isTransitioning = false;
@@ -254,16 +257,44 @@
    * @param {Function} onDone — Callback when transition finishes
    */
   function playTransition(fromPage, toPage, onSwitchState, onDone) {
-    if (isTransitioning) {
+    if (isTransitioning || (window.PageTransitions && window.PageTransitions.isTransitioning())) {
       return false; // Transition Lock: ignore repeated clicks
+    }
+
+    var routeInfo = getRouteConfig(fromPage, toPage);
+    currentTransitionName = routeInfo.key;
+
+    if (!VIDEO_TRANSITIONS_ENABLED) {
+      isTransitioning = true;
+      var finishDelegated = function () {
+        isTransitioning = false;
+        currentTransitionName = null;
+        if (typeof onDone === 'function') {
+          onDone();
+        }
+      };
+
+      if (window.PageTransitions && typeof window.PageTransitions.execute === 'function') {
+        var started = window.PageTransitions.execute(fromPage, toPage, onSwitchState, finishDelegated);
+        if (!started) {
+          isTransitioning = false;
+          currentTransitionName = null;
+        }
+        return started;
+      }
+
+      if (typeof onSwitchState === 'function') {
+        onSwitchState();
+      }
+      window.scrollTo(0, 0);
+      finishDelegated();
+      return true;
     }
 
     isTransitioning = true;
     hasSwitched = false;
 
-    var routeInfo = getRouteConfig(fromPage, toPage);
     var config = routeInfo.config;
-    currentTransitionName = routeInfo.key;
 
     var els = getElements();
     if (!els.overlay || !els.video) {
@@ -399,7 +430,7 @@
     playIntro: playIntro,
     play: playTransition,
     isPlaying: function () {
-      return isTransitioning;
+      return isTransitioning || !!(window.PageTransitions && window.PageTransitions.isTransitioning());
     },
     getCurrentTransition: function () {
       return currentTransitionName;

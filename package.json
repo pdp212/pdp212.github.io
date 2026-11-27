@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "start": "npx -y serve .",
+    "build:pages": "node scripts/build-pages.js",
     "validate": "node scripts/validate.js",
     "test": "node scripts/validate.js",
     "test:transitions": "node scripts/test_transitions.js"

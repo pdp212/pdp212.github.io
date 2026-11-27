@@ -25,43 +25,35 @@ Dự án được xây dựng hoàn toàn bằng **Vanilla JavaScript (ES Module
 ## 📂 Kiến trúc thư mục (Target Architecture)
 
 ```text
-github-portfolio/
-│
-├── .agents/                    # Custom agent rules & skills
-├── .github/
-│   └── workflows/
-│       └── deploy.yml          # GitHub Actions tự động deploy Pages
-│
-├── assets/                     # Media & tĩnh
-│   ├── images/
-│   │   ├── profile/
-│   │   ├── projects/
-│   │   └── ui/
-│   ├── videos/
-│   │   ├── showreel/
-│   │   ├── projects/
-│   │   └── previews/
-│   ├── transitions/            # CINEMATIC VIDEO TRANSITION ASSETS
-│   │   ├── intro.mp4           # 2.0-3.0s mandatory initial load opening
-│   │   ├── home-to-work.mp4    # 1.0-1.5s HOME → WORK transition
-│   │   ├── work-to-profile.mp4 # 1.0-1.5s WORK → PROFILE transition
-│   │   ├── profile-to-contact.mp4 # 1.0-1.5s PROFILE → CONTACT transition
-│   │   └── contact-to-home.mp4 # 1.0-1.5s CONTACT → HOME transition
-│   └── icon/
+/Users/sss-phat/Developer/github-portfolio/
+├── github-pages/               # PROJECT 1: Public Portfolio Git Repo (pdp212.github.io)
+│   ├── .github/workflows/deploy.yml  # Build _site/ & deploy GitHub Pages
+│   ├── assets/                 # Media & tĩnh
+│   │   ├── images/
+│   │   │   ├── profile/
+│   │   │   ├── projects/
+│   │   │   └── ui/
+│   │   ├── videos/
+│   │   │   ├── showreel/
+│   │   │   ├── projects/
+│   │   │   └── previews/
+│   │   ├── transitions/        # Local-only optional transition MP4s (gitignored)
+│   │   └── icon/
+└── video-pipeline/             # PROJECT 2: Standalone local video delivery app (outside Git)
 │
 ├── data/                       # CONTENT LAYER
 │   ├── profile.js              # Thông tin cá nhân & showreel
-│   ├── projects.js             # Danh mục dự án chi tiết (schema full)
+│   ├── work-data.js            # R2 manifest loader
+│   ├── work-manifest.json      # Danh sách video production trên R2
 │   ├── about.js                # Tiểu sử, kỹ năng & học vấn
-│   ├── contact.js              # Thông tin liên lạc & mạng xã hội
-│   └── index.js                # Aggregator documentation
+│   └── contact.js              # Thông tin liên lạc & mạng xã hội
 │
 ├── src/                        # APPLICATION CORE
 │   ├── app.js                  # Entry point (render sequence & page reveal)
 │   │
 │   ├── pages/                  # 4-PAGE SPA VIEWS
 │   │   ├── home.js             # #home view render
-│   │   ├── work.js             # #work view render
+│   │   ├── work.js             # #work view render (lazy-rendered cinema reel)
 │   │   ├── profile.js          # #profile view render
 │   │   └── contact.js          # #contact view render
 │   │
@@ -70,33 +62,32 @@ github-portfolio/
 │   │   └── ai.js
 │   │
 │   ├── interactions/           # UX & Micro-interactions
-│   │   ├── videoTransitions.js # Video-based cinematic transition engine
-│   │   ├── transitions.js      # CSS shutter fallback & entrance choreography
+│   │   ├── videoTransitions.js # Opt-in video transition adapter
+│   │   ├── transitions.js      # CSS shutter & entrance choreography
 │   │   ├── navigation.js       # 4-page router, hashchange & mobile menu
 │   │   ├── scroll.js           # Skill bar telemetry & viewport observers
-│   │   ├── lightbox.js         # Editorial modal, focus trap & media viewer
 │   │   ├── cursor.js           # Ambient cursor glow
 │   │   └── animations.js       # Typewriter effect & slogan
 │   │
 │   └── utils/                  # Reusable utilities
-│       ├── dom.js              # DOM selection, markdown parser, SVG helpers
-│       ├── media.js            # Video embed & lazy loading
+│       ├── dom.js              # DOM selection, HTML escape, URL sanitizer
 │       └── accessibility.js    # Focus trap & prefers-reduced-motion
 │
-├── scripts/                    # AUTOMATION & TOOLS
+├── scripts/                    # AUTOMATION & BUILD TOOLS (excluded from _site/)
+│   ├── build-pages.js          # Đóng gói & minify tĩnh vào _site/
 │   ├── validate.js             # Bộ kiểm tra tính toàn vẹn (Integrity audit)
-│   ├── test_transitions.js     # End-to-end automation test cho video transitions
-│   └── test_coccoc_video.js    # Cross-browser verification suite cho Cốc Cốc
+│   └── test_transitions.js     # End-to-end automation test cho transitions
 │
 ├── effects/                    # CINEMATIC VISUAL EFFECTS
-│   └── effects.js              # Live timecode clock, camera crosshair, jitter hover
+│   └── effects.js              # Live ICT timecode clock, camera crosshair, jitter hover
 │
-├── index.html                  # Semantic HTML5 shell (#pageTransitionVideo overlay)
+├── index.html                  # Semantic HTML5 shell + static SEO/OpenGraph
 ├── style.css                   # Design System & Responsive Styles (Strictly Roboto)
+├── robots.txt                  # Crawler directives
+├── sitemap.xml                 # Sitemap XML
+├── 404.html                    # Brutalist 404 fallback
 ├── package.json                # Project manifest & NPM scripts
-├── deploy.sh                   # Script deploy nhanh qua GitHub API
-├── .env.example                # File mẫu cấu hình biến môi trường
-├── .gitignore                  # Bảo mật token và dependencies
+├── .gitignore                  # Isolates video-pipeline/, _site/, secrets, local MP4s
 └── README.md
 ```
 
@@ -125,8 +116,8 @@ Trang web sử dụng kiến trúc **Pre-rendered Cinematic Video (MP4 / H.264)*
    - `profile-to-contact`: `holdDuration: 0.30`
    - `contact-to-home`: `holdDuration: 0.30`
 4. **Transition Lock & Fallback**:
-   - `isTransitioning = true` trong suốt thời gian phát video, ngăn chặn double-click / giật layout.
-   - Cơ chế Fallback an toàn: nếu thiếu file video, hệ thống tự động chạy transition nhẹ mà không bao giờ treo web.
+   - `isTransitioning = true` trong suốt thời gian chuyển trang, ngăn chặn double-click / giật layout.
+   - Trên production mặc định dùng **CSS Shutter Blade** (`src/interactions/transitions.js`) để không phát sinh request 404 khi các file `.mp4` chuyển cảnh bị gitignore; chế độ video transition có thể bật opt-in qua `window.__ENABLE_VIDEO_TRANSITIONS = true` khi host đủ asset trong `assets/transitions/`.
 
 ---
 

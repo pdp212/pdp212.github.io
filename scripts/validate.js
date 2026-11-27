@@ -6,6 +6,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 
 const rootDir = path.resolve(__dirname, '..');
 let errorCount = 0;
@@ -125,7 +126,7 @@ stylesheets.forEach((href) => {
 
 // 4. Design Rule Audit: Typography (ONLY Roboto)
 console.log('\nAuditing Design Rule: Typography (ONLY Roboto)');
-const forbiddenFonts = ['Playfair', 'Inter', 'Montserrat', 'Poppins', 'Space Grotesk'];
+const forbiddenFonts = ['Playfair', 'Inter', 'Montserrat', 'Poppins', 'Space Grotesk', 'SF Mono', 'Fira Code', 'Consolas'];
 forbiddenFonts.forEach((font) => {
   if (indexContent.includes(font)) {
     fail(`index.html contains forbidden font reference: "${font}"`);
@@ -186,11 +187,27 @@ if (gitignoreContent) {
   } else {
     warn('assets/transitions/*.mp4 rule missing in .gitignore');
   }
+  if (gitignoreContent.includes('video-pipeline/')) {
+    pass('video-pipeline/ is isolated in .gitignore');
+  } else {
+    fail('video-pipeline/ rule missing in .gitignore!');
+  }
+}
+
+try {
+  const trackedPipeline = execSync('git ls-files video-pipeline/', { cwd: rootDir, encoding: 'utf-8' }).trim();
+  if (trackedPipeline) {
+    fail(`video-pipeline/ must NOT be tracked in Git! Found tracked files:\n${trackedPipeline.split('\n').slice(0, 5).join('\n')}`);
+  } else {
+    pass('Zero video-pipeline/ files are tracked in Git index');
+  }
+} catch (err) {
+  warn(`Unable to verify git ls-files video-pipeline/: ${err.message}`);
 }
 
 // 7. Verify Data Layer files and manifest integrity
 console.log('\nVerifying Data Layer modules:');
-const requiredData = ['profile.js', 'projects.js', 'work-data.js', 'work-mock.js', 'about.js', 'contact.js'];
+const requiredData = ['profile.js', 'work-data.js', 'about.js', 'contact.js'];
 requiredData.forEach((f) => {
   const p = path.join(rootDir, 'data', f);
   if (fs.existsSync(p)) {
@@ -235,8 +252,8 @@ if (manifestContent) {
   }
 }
 
-// 7d. Verify Physical Transition MP4s (stat-only, NEVER read as UTF-8)
-console.log('\nVerifying Transition Video Assets (stat-only):');
+// 7d. Verify Optional Transition Video Assets (gitignored locally; CSS shutter runs in production)
+console.log('\nVerifying Optional Transition Video Assets (stat-only):');
 const requiredTransitions = [
   'assets/transitions/intro.mp4',
   'assets/transitions/home-to-work.mp4',
@@ -250,7 +267,49 @@ requiredTransitions.forEach((t) => {
     const stat = fs.statSync(p);
     pass(`${t} (${(stat.size / 1024 / 1024).toFixed(1)} MB) present locally`);
   } else {
-    fail(`Missing transition video: ${t}`);
+    warn(`Optional transition video not present (CSS shutter fallback active): ${t}`);
+  }
+});
+
+// 7e. Verify Static SEO & OpenGraph Meta Tags
+console.log('\nVerifying Static SEO & OpenGraph Metadata:');
+const descMatch = indexContent.match(/<meta\s+name="description"[^>]*content="([^"]*)"/i);
+if (descMatch && descMatch[1].trim().length > 0) {
+  pass('Static meta[name="description"] is populated');
+} else {
+  fail('meta[name="description"] content is empty in index.html');
+}
+
+const ogTitleMatch = indexContent.match(/<meta\s+property="og:title"[^>]*content="([^"]*)"/i);
+if (ogTitleMatch && ogTitleMatch[1].trim().length > 0) {
+  pass('Static meta[property="og:title"] is populated');
+} else {
+  fail('meta[property="og:title"] content is empty in index.html');
+}
+
+const ogImageMatch = indexContent.match(/<meta\s+property="og:image"[^>]*content="([^"]*)"/i);
+if (ogImageMatch && ogImageMatch[1].trim().length > 0) {
+  const ogImgRel = ogImageMatch[1].replace(/^https?:\/\/[^/]+\//, '');
+  if (fs.existsSync(path.join(rootDir, ogImgRel))) {
+    pass(`Static og:image target exists (${ogImgRel})`);
+  } else {
+    fail(`Static og:image target missing locally: ${ogImgRel}`);
+  }
+} else {
+  fail('meta[property="og:image"] is missing or empty in index.html');
+}
+
+if (/rel="preload"[^>]*as="image"[^>]*background-home-1920x1080\.webp[^>]*fetchpriority="high"/i.test(indexContent)) {
+  pass('LCP hero background preload with fetchpriority="high" is configured');
+} else {
+  fail('Missing LCP preload with fetchpriority="high" for background-home-1920x1080.webp in index.html');
+}
+
+['robots.txt', 'sitemap.xml', '404.html'].forEach((seoFile) => {
+  if (fs.existsSync(path.join(rootDir, seoFile))) {
+    pass(`Static SEO/Pages file exists: ${seoFile}`);
+  } else {
+    fail(`Missing static SEO/Pages file: ${seoFile}`);
   }
 });
 
@@ -259,7 +318,6 @@ console.log('\nVerifying Application modules:');
 const requiredSrc = [
   'app.js',
   'utils/dom.js',
-  'utils/media.js',
   'utils/accessibility.js',
   'pages/home.js',
   'pages/work.js',
@@ -269,7 +327,6 @@ const requiredSrc = [
   'interactions/videoTransitions.js',
   'interactions/navigation.js',
   'interactions/scroll.js',
-  'interactions/lightbox.js',
   'interactions/cursor.js',
   'interactions/animations.js',
 ];

@@ -31,3 +31,13 @@ info/
 # Production & test project videos (Do NOT commit to Git)
 assets/videos/projects/*.mp4
 assets/transitions/*.mp4
+
+# Static build output
+_site/
+dist/
+
+# Pipeline runtime job logs
+video-pipeline/data/jobs/*.json
+
+# Local-only video delivery pipeline (NEVER push/deploy to GitHub)
+video-pipeline/

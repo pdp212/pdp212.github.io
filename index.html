@@ -3,13 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title id="pageTitle">Portfolio — Phan Duc Phat</title>
-  <meta name="description" id="pageDesc" content="" />
+  <title id="pageTitle">Phan Duc Phat — Video Editor &amp; Camera Operator | Motion Designer</title>
+  <meta name="description" id="pageDesc" content="Portfolio của Phan Duc Phat — Video Editor &amp; Camera Operator | Motion Designer tại Hải Châu, Đà Nẵng, Việt Nam." />
   <meta name="keywords" content="Phan Duc Phat, Video Editor, Camera Operator, Motion Designer, Hải Châu, Đà Nẵng, Silver Swallows Studio, Adobe Premiere, After Effects, DaVinci Resolve, Generative AI" />
-  <meta property="og:title" id="ogTitle" content="" />
+  <meta property="og:title" id="ogTitle" content="Phan Duc Phat — Video Editor &amp; Camera Operator | Motion Designer" />
   <meta property="og:description" content="Technical precision. Cinematic vision. Elevating every frame." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://pdp212.github.io" />
+  <meta property="og:image" content="https://pdp212.github.io/assets/images/profile/og-cover.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Phan Duc Phat — Video Editor &amp; Camera Operator | Motion Designer" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Phan Duc Phat — Video Editor &amp; Camera Operator | Motion Designer" />
+  <meta name="twitter:description" content="Technical precision. Cinematic vision. Elevating every frame." />
+  <meta name="twitter:image" content="https://pdp212.github.io/assets/images/profile/og-cover.jpg" />
   <meta name="theme-color" content="#000000" />
   <link rel="canonical" href="https://pdp212.github.io" />
   <link rel="icon" href="assets/images/profile/logo-pdp-white.png" type="image/png" />
@@ -42,9 +50,22 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400;1,700;1,900&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="assets/images/profile/background-home-1920x1080.webp" fetchpriority="high" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="loading">
+  <a href="#appContent" class="skip-link">Skip to main content</a>
+  <noscript>
+    <style>
+      body.loading { overflow: auto !important; }
+      #pageReveal { display: none !important; }
+    </style>
+    <div class="noscript-fallback">
+      <p class="noscript-eyebrow">PORTFOLIO · PHAN DUC PHAT</p>
+      <h1 class="noscript-title">Video Editor &amp; Camera Operator | Motion Designer</h1>
+      <p class="noscript-desc">JavaScript is required for the interactive cinema screening reel. Contact directly via <a href="mailto:phanducphat2310@gmail.com">phanducphat2310@gmail.com</a> or <a href="https://www.behance.net/pdp23" target="_blank" rel="noopener noreferrer">Behance</a>.</p>
+    </div>
+  </noscript>
 
   <!-- ═ PAGE REVEAL ═ -->
   <div class="page-reveal" id="pageReveal">
@@ -83,7 +104,7 @@
 
   <!-- ═ CINEMATIC VIDEO TRANSITION OVERLAY ═ -->
   <div class="page-transition-video" id="pageTransitionVideo" aria-hidden="true">
-    <video class="page-transition-video-element" id="pageTransitionVideoElement" playsinline webkit-playsinline muted preload="auto"></video>
+    <video class="page-transition-video-element" id="pageTransitionVideoElement" playsinline webkit-playsinline muted preload="none"></video>
   </div>
 
   <!-- ═ CINEMATIC PAGE TRANSITION SHUTTER ═ -->
@@ -91,42 +112,26 @@
     <div class="shutter-line"></div>
   </div>
 
-  <!-- ═ LIGHTBOX ═ -->
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Project detail" aria-hidden="true">
-    <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
-    <div class="lightbox-panel">
-      <button class="lightbox-close" id="lightboxClose" aria-label="Close lightbox">✕</button>
-      <div class="lightbox-content" id="lightboxContent">
-        <div class="lightbox-visual" id="lightboxVisual"></div>
-        <div class="lightbox-info">
-          <!-- Rendered dynamically by lightbox.js -->
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- ═ CINEMA FULLSCREEN SCREENING ROOM OVERLAY ═ -->
   <div class="cinema-fullscreen-overlay" id="cinemaFullscreenOverlay" role="dialog" aria-modal="true" aria-label="Film Screening Room" aria-hidden="true">
     <div class="cinema-fullscreen-video-container">
-      <video class="cinema-fullscreen-video" id="cinemaFullscreenVideo" playsinline webkit-playsinline preload="auto"></video>
+      <video class="cinema-fullscreen-video" id="cinemaFullscreenVideo" playsinline webkit-playsinline preload="none"></video>
       <div class="cinema-fullscreen-grain" aria-hidden="true"></div>
     </div>
     <button class="cinema-back-btn" id="cinemaBackBtn" type="button" aria-label="Exit screening and return to cinema room">
       <span class="cinema-back-text">BACK</span>
     </button>
+    <button class="cinema-mute-btn" id="cinemaMuteBtn" type="button" aria-label="Mute screening audio" aria-pressed="false">SOUND: ON</button>
   </div>
 
   <!-- ═ DATA LAYER ═ -->
   <script src="data/profile.js"></script>
-  <script src="data/projects.js"></script>
   <script src="data/work-data.js"></script>
-  <script src="data/work-mock.js"></script>
   <script src="data/about.js"></script>
   <script src="data/contact.js"></script>
 
   <!-- ═ UTILITIES ═ -->
   <script src="src/utils/dom.js"></script>
-  <script src="src/utils/media.js"></script>
   <script src="src/utils/accessibility.js"></script>
 
   <!-- ═ PAGE MODULES ═ -->
@@ -142,7 +147,6 @@
 
   <!-- ═ INTERACTIONS & ROUTING (after DOM is populated) ═ -->
   <script src="src/interactions/scroll.js"></script>
-  <script src="src/interactions/lightbox.js"></script>
   <script src="src/interactions/cursor.js"></script>
   <script src="src/interactions/animations.js"></script>
   <script src="src/interactions/transitions.js"></script>
@@ -150,7 +154,7 @@
   <script src="src/interactions/navigation.js"></script>
 
   <!-- ═ EFFECTS ═ -->
-  <script src="effects/effects.js"></script>
+  <script src="effects/effects.js" fetchpriority="low"></script>
 
 </body>
 </html>

@@ -4,24 +4,29 @@
 (function () {
   'use strict';
 
-  // Skip on touch devices
+  // Skip on touch devices or reduced motion preference
   if ('ontouchstart' in window) return;
+  if (typeof prefersReducedMotion === 'function' && prefersReducedMotion()) return;
 
   var glow = document.createElement('div');
+  glow.setAttribute('aria-hidden', 'true');
   glow.style.cssText = [
-    'position:fixed', 'width:400px', 'height:400px', 'border-radius:50%',
+    'position:fixed', 'left:0', 'top:0', 'width:400px', 'height:400px', 'border-radius:50%',
     'background:radial-gradient(circle, rgba(197,168,128,0.04) 0%, transparent 70%)',
-    'pointer-events:none', 'z-index:0', 'transform:translate(-50%,-50%)',
-    'transition:left 0.5s ease, top 0.5s ease', 'left:50%', 'top:50%',
+    'pointer-events:none', 'z-index:0',
+    'transform:translate3d(50vw,50vh,0) translate(-50%,-50%)',
+    'transition:transform 0.25s ease-out',
+    'will-change:transform',
   ].join(';');
   document.body.appendChild(glow);
 
   var glowTicking = false;
   document.addEventListener('mousemove', function (e) {
     if (!glowTicking) {
+      var clientX = e.clientX;
+      var clientY = e.clientY;
       requestAnimationFrame(function () {
-        glow.style.left = e.clientX + 'px';
-        glow.style.top  = e.clientY + 'px';
+        glow.style.transform = 'translate3d(' + clientX + 'px,' + clientY + 'px,0) translate(-50%,-50%)';
         glowTicking = false;
       });
       glowTicking = true;

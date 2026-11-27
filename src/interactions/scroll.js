@@ -40,13 +40,21 @@
   window.observeSkillBars = observeSkillBars;
   observeSkillBars();
 
-  // ── Hero Parallax ──
+  // ── Hero Parallax (only active on #home and full motion) ──
   var heroPTicking = false;
+  var homeView = null;
+  var heroName = null;
+  var heroTopBar = null;
+
   window.addEventListener('scroll', function () {
-    var heroName = document.querySelector('.hero-name');
-    var heroTopBar = document.querySelector('.hero-top-bar');
+    if (!homeView) homeView = document.getElementById('page-home');
+    if (!homeView || !homeView.classList.contains('active')) return;
+    if (typeof prefersReducedMotion === 'function' && prefersReducedMotion()) return;
+
     if (!heroPTicking) {
       requestAnimationFrame(function () {
+        if (!heroName || !heroName.isConnected) heroName = homeView.querySelector('.hero-name');
+        if (!heroTopBar || !heroTopBar.isConnected) heroTopBar = homeView.querySelector('.hero-top-bar');
         var sy = window.scrollY;
         if (sy < window.innerHeight) {
           var p = sy * 0.12;

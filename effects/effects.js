@@ -13,18 +13,24 @@
   // Check reduced motion preference
   var isReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function bootEffects() {
     initLiveClock();
     initCrosshair();
     if (!isReducedMotion) {
       initJitter();
       initMagneticButtons();
     }
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootEffects);
+  } else {
+    bootEffects();
+  }
 
   /* ══════════════════════════════════════════════════════════════════
      1. LIVE REAL-TIME CLOCK — bottom right corner
-     Cinematic studio production timecode
+     Cinematic studio production timecode (always Asia/Ho_Chi_Minh ICT)
   ══════════════════════════════════════════════════════════════════ */
   function initLiveClock() {
     if (document.getElementById('live-clock')) return;
@@ -37,7 +43,8 @@
       'bottom:20px',
       'right:24px',
       'z-index:500',
-      'font-family:var(--font-mono, monospace)',
+      'font-family:var(--font-mono, Roboto, sans-serif)',
+      'font-variant-numeric:tabular-nums',
       'font-size:0.58rem',
       'letter-spacing:0.14em',
       'color:rgba(255,255,255,0.35)',
@@ -50,12 +57,35 @@
 
     document.body.appendChild(clock);
 
+    var ictFormatter = null;
+    try {
+      if (typeof Intl !== 'undefined' && typeof Intl.DateTimeFormat === 'function') {
+        ictFormatter = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        });
+      }
+    } catch (e) {
+      ictFormatter = null;
+    }
+
+    function formatIctTime(now) {
+      if (ictFormatter) {
+        return ictFormatter.format(now);
+      }
+      var utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+      var ict = new Date(utcMs + 7 * 3600000);
+      var hh = String(ict.getHours()).padStart(2, '0');
+      var mm = String(ict.getMinutes()).padStart(2, '0');
+      var ss = String(ict.getSeconds()).padStart(2, '0');
+      return hh + ':' + mm + ':' + ss;
+    }
+
     function updateClock() {
-      var now = new Date();
-      var hh = String(now.getHours()).padStart(2, '0');
-      var mm = String(now.getMinutes()).padStart(2, '0');
-      var ss = String(now.getSeconds()).padStart(2, '0');
-      clock.innerHTML = '<span style="color:#C5A880">REC</span> ' + hh + ':' + mm + ':' + ss + ' ICT<br>DA NANG · 16°04\'N 108°13\'E';
+      clock.innerHTML = '<span style="color:#C5A880">REC</span> ' + formatIctTime(new Date()) + ' ICT<br>DA NANG · 16°04\'N 108°13\'E';
     }
 
     updateClock();
@@ -90,12 +120,12 @@
       'color:rgba(255,255,255,0.25)',
       'pointer-events:none',
       'user-select:none',
-      'animation:crosshairPulse 4s ease-in-out infinite',
-    ].join(';');
+      isReducedMotion ? '' : 'animation:crosshairPulse 4s ease-in-out infinite',
+    ].filter(Boolean).join(';');
 
     document.body.appendChild(ch);
 
-    if (!document.getElementById('crosshair-style')) {
+    if (!isReducedMotion && !document.getElementById('crosshair-style')) {
       var s = document.createElement('style');
       s.id = 'crosshair-style';
       s.textContent = [
@@ -143,8 +173,10 @@
      4. MAGNETIC FEEDBACK ON BUTTONS
   ══════════════════════════════════════════════════════════════════ */
   function initMagneticButtons() {
+    if ('ontouchstart' in window) return;
+
     function attachMagnetic(el) {
-      if (el.dataset.magneticInit) return;
+      if (!el || el.nodeType !== 1 || el.dataset.magneticInit) return;
       el.dataset.magneticInit = 'true';
 
       el.addEventListener('mousemove', function (e) {
@@ -166,11 +198,26 @@
     var targets = document.querySelectorAll('.btn-outline, .btn-accent, .nav-logo');
     targets.forEach(attachMagnetic);
 
-    var observer = new MutationObserver(function () {
-      var newTargets = document.querySelectorAll('.btn-outline:not([data-magnetic-init]), .btn-accent:not([data-magnetic-init])');
-      newTargets.forEach(attachMagnetic);
+    var appRoot = document.getElementById('appContent');
+    if (!appRoot || typeof MutationObserver === 'undefined') return;
+
+    var observer = new MutationObserver(function (mutations) {
+      for (var i = 0; i < mutations.length; i++) {
+        var added = mutations[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          var node = added[j];
+          if (node.nodeType !== 1) continue;
+          if (node.matches && node.matches('.btn-outline, .btn-accent')) {
+            attachMagnetic(node);
+          }
+          if (node.querySelectorAll) {
+            node.querySelectorAll('.btn-outline:not([data-magnetic-init]), .btn-accent:not([data-magnetic-init])')
+              .forEach(attachMagnetic);
+          }
+        }
+      }
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(appRoot, { childList: true, subtree: true });
   }
 
 })();

@@ -8,39 +8,44 @@ function renderProfilePage() {
   var container = el('page-profile');
   if (!container) return;
 
+  var esc = typeof escapeHtml === 'function' ? escapeHtml : function (v) { return v; };
+  var urlSafe = typeof safeUrl === 'function' ? safeUrl : function (v) { return v; };
+
   var bioHtml = a.bio.map(function (para) {
     return '<p>' + parseMarkdown(para) + '</p>';
   }).join('');
 
   var skillHtml = a.skills.map(function (skill, i) {
-    return '<span class="skill-item" role="listitem">' + skill + '</span>'
+    return '<span class="skill-item" role="listitem">' + esc(skill) + '</span>'
       + (i < a.skills.length - 1 ? '<span class="skill-sep" aria-hidden="true">|</span>' : '');
   }).join('');
 
   var barsHtml = a.skillBars.map(function (bar) {
+    var level = parseInt(bar.level, 10) || 0;
     return ''
       + '<div class="skill-bar-item">'
       +   '<div class="skill-bar-header">'
-      +     '<span class="skill-bar-label">' + bar.label + '</span>'
-      +     '<span class="skill-bar-percent">' + bar.level + '%</span>'
+      +     '<span class="skill-bar-label">' + esc(bar.label) + '</span>'
+      +     '<span class="skill-bar-percent">' + level + '%</span>'
       +   '</div>'
       +   '<div class="skill-bar">'
-      +     '<div class="skill-fill" style="--fill:' + bar.level + '%"></div>'
+      +     '<div class="skill-fill" style="--fill:' + level + '%"></div>'
       +   '</div>'
       + '</div>';
   }).join('');
 
   var eduHtml = a.education.map(function (edu) {
-    var iconHtml = edu.icon
-      ? '<img src="' + edu.icon + '" alt="" class="edu-icon-img" loading="lazy" style="width:70px;height:70px;object-fit:contain;opacity:0.9;margin-right:4px;">'
+    var iconUrl = edu.icon ? urlSafe(edu.icon) : '';
+    var iconHtml = iconUrl
+      ? '<img src="' + iconUrl + '" alt="" class="edu-icon-img" loading="lazy" style="width:70px;height:70px;object-fit:contain;opacity:0.9;margin-right:4px;">'
       : '<span class="edu-icon" aria-hidden="true">◈</span>';
-    var periodStr = edu.period ? ' · ' + edu.period : '';
+    var periodStr = edu.period ? ' · ' + esc(edu.period) : '';
     return ''
       + '<div class="edu-card">'
       +   iconHtml
       +   '<div>'
-      +     '<p class="edu-degree">' + edu.degree + '</p>'
-      +     '<p class="edu-school">' + edu.school + periodStr + '</p>'
+      +     '<p class="edu-degree">' + esc(edu.degree) + '</p>'
+      +     '<p class="edu-school">' + esc(edu.school) + periodStr + '</p>'
       +   '</div>'
       + '</div>';
   }).join('');
@@ -54,8 +59,8 @@ function renderProfilePage() {
     +   '</div>'
     +   '<div class="about-layout">'
     +     '<div class="about-text fade-in" data-delay="0">'
-    +       '<p class="about-eyebrow">' + a.eyebrow + '</p>'
-    +       '<h3 class="about-headline">' + a.headlineLine1 + '<br/><em>' + a.headlineLine2 + '</em></h3>'
+    +       '<p class="about-eyebrow">' + esc(a.eyebrow) + '</p>'
+    +       '<h3 class="about-headline">' + esc(a.headlineLine1) + '<br/><em>' + esc(a.headlineLine2) + '</em></h3>'
     +       '<div class="about-body">' + bioHtml + '</div>'
     +     '</div>'
     +     '<div class="about-skills fade-in" data-delay="200">'

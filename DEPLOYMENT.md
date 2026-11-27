@@ -1,6 +1,9 @@
 # Deployment Guide — PDP Portfolio
 
-## 1. Platform & Production URL
+## 1. Platform, Workspace Split & Production URL
+- **Workspace Layout:** Two independent sibling projects under `github-portfolio/`:
+  - `github-pages/`: Public portfolio Git repository (`pdp212/pdp212.github.io`) deployed via GitHub Actions (`_site/`).
+  - `video-pipeline/`: Standalone local video delivery desktop/CLI app targeting `../github-pages/data/work-manifest.json` (never committed or deployed to GitHub).
 - **Platform:** GitHub Pages (Static hosting via GitHub Actions)
 - **Production URL:** [https://pdp212.github.io/](https://pdp212.github.io/)
 - **Repository:** `pdp212/pdp212.github.io`
@@ -19,9 +22,10 @@ GitHub Actions (.github/workflows/deploy.yml)
        ├─► 1. Checkout repository
        ├─► 2. Setup Node.js 20
        ├─► 3. Quality & Integrity Gate: node scripts/validate.js (stops deployment if errors found)
-       ├─► 4. Configure GitHub Pages environment
-       ├─► 5. Package static artifacts
-       └─► 6. Deploy to GitHub Pages environment
+       ├─► 4. Build Public Artifact: node scripts/build-pages.js (bundles & minifies into _site/, excluding local tools)
+       ├─► 5. Configure GitHub Pages environment
+       ├─► 6. Package static artifacts (_site/)
+       └─► 7. Deploy to GitHub Pages environment
               │
               ▼
        Production: https://pdp212.github.io/

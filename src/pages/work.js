@@ -36,6 +36,15 @@
   var fsOverlay = null;
   var fsVideo = null;
   var fsBackBtn = null;
+  var fsMuteBtn = null;
+
+  function syncMuteButton() {
+    if (!fsMuteBtn || !fsVideo) return;
+    var isMuted = !!fsVideo.muted;
+    fsMuteBtn.textContent = isMuted ? 'SOUND: OFF' : 'SOUND: ON';
+    fsMuteBtn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
+    fsMuteBtn.setAttribute('aria-label', isMuted ? 'Unmute screening audio' : 'Mute screening audio');
+  }
 
   function isReducedMotion() {
     if (window.__forceFullMotion === true) return false;
@@ -64,16 +73,17 @@
   }
 
   // ── Render Cinema Screening Room ──
-  function renderWorkPage() {
+  function renderWorkPage(options) {
     var container = el('page-work');
     if (!container) return;
+
+    var deferObserver = !!(options && options.deferObserver);
 
     // Architecture Flow #8: If WorkData is still loading, wait for ready() before rendering
     if (window.WorkData && window.WorkData.getStatus() === 'loading' && !window.WorkData.getVideos()) {
       window.WorkData.ready().then(function () {
-        renderWorkPage();
-        if (isWorkPageActive) {
-          ensureSet1Position();
+        if (isWorkPageActive && !isFullscreenOpen) {
+          renderWorkPage();
         }
       });
       return;
@@ -95,20 +105,22 @@
     reelItems.forEach(function (item, index) {
       var displayTag = item.tag || 'FILM';
       var displayName = item.name || 'UNTITLED';
+      var safeTag = typeof escapeHtml === 'function' ? escapeHtml(displayTag) : displayTag;
+      var safeName = typeof escapeHtml === 'function' ? escapeHtml(displayName) : displayName;
+      var safeVideoUrl = typeof safeUrl === 'function' ? safeUrl(item.url) : item.url;
       var screenId = 'cinema-screen-' + index;
 
       screensHtml += ''
-        + '<article class="cinema-screen work-cinema-screen" id="' + screenId + '" data-index="' + index + '" data-url="' + item.url + '" data-tag="' + displayTag + '" data-name="' + displayName + '" tabindex="0" role="button" aria-label="Screening: ' + displayTag + ' — ' + displayName + '. Click to enter fullscreen screening">'
+        + '<article class="cinema-screen work-cinema-screen" id="' + screenId + '" data-index="' + index + '" data-url="' + safeVideoUrl + '" data-tag="' + safeTag + '" data-name="' + safeName + '" tabindex="0" role="button" aria-label="Screening: ' + safeTag + ' — ' + safeName + '. Click to enter fullscreen screening">'
         +   '<div class="cinema-screen-media">'
-        +     '<video class="cinema-screen-video" src="' + item.url + '" loop muted autoplay playsinline webkit-playsinline preload="metadata">'
-        +       '<source src="' + item.url + '" type="video/mp4">'
+        +     '<video class="cinema-screen-video" data-src="' + safeVideoUrl + '" loading="lazy" width="1920" height="1080" loop muted playsinline webkit-playsinline preload="none">'
         +     '</video>'
         +     '<div class="cinema-film-grain" aria-hidden="true"></div>'
         +     '<div class="cinema-screen-curtain" aria-hidden="true"></div>'
         +   '</div>'
         +   '<div class="cinema-screen-meta">'
-        +     '<span class="cinema-meta-tag">' + displayTag + '</span>'
-        +     '<span class="cinema-meta-name">' + displayName + '</span>'
+        +     '<span class="cinema-meta-tag">' + safeTag + '</span>'
+        +     '<span class="cinema-meta-name">' + safeName + '</span>'
         +   '</div>'
         + '</article>';
     });
@@ -128,39 +140,88 @@
     fsOverlay = el('cinemaFullscreenOverlay');
     fsVideo   = el('cinemaFullscreenVideo');
     fsBackBtn = el('cinemaBackBtn');
-
-    // Attach IntersectionObserver for viewport video autoplay/pause
-    initScreenVideoObserver();
+    fsMuteBtn = el('cinemaMuteBtn');
 
     // Attach Interaction Listeners
     initCinemaEventListeners();
 
-    if (isWorkPageActive) {
+    if (isWorkPageActive && !deferObserver) {
       ensureSet1Position();
+      initScreenVideoObserver();
     }
   }
 
-  // ── Intersection Observer for Cinema Reel Videos ──
-  var screenObserver = null;
+  // ── Two-Tier Intersection Observer for Lazy Cinema Reel Videos ──
+  var loadObserver = null;
+  var playObserver = null;
+
+  function attachVideoSrc(video) {
+    if (!video) return;
+    if (!video.getAttribute('src') && video.dataset && video.dataset.src) {
+      video.preload = 'metadata';
+      video.src = video.dataset.src;
+    }
+  }
+
+  function detachVideoSrc(video) {
+    if (!video) return;
+    video.pause();
+    if (video.getAttribute('src')) {
+      video.removeAttribute('src');
+      video.load();
+    }
+  }
+
+  function disconnectVideoObservers() {
+    if (loadObserver) {
+      loadObserver.disconnect();
+      loadObserver = null;
+    }
+    if (playObserver) {
+      playObserver.disconnect();
+      playObserver = null;
+    }
+  }
+
   function initScreenVideoObserver() {
     if (typeof IntersectionObserver === 'undefined') return;
 
-    if (screenObserver) {
-      screenObserver.disconnect();
-    }
+    disconnectVideoObservers();
 
-    screenObserver = new IntersectionObserver(function (entries) {
+    // Tier 1: Attach src within 600px of viewport, release far-offscreen buffers
+    loadObserver = new IntersectionObserver(function (entries) {
+      if (!isWorkPageActive) return;
       entries.forEach(function (entry) {
         var video = entry.target.querySelector('video');
         if (!video) return;
 
         if (entry.isIntersecting) {
-          // Play muted preview in reel
-          var playPromise = video.play();
-          if (playPromise !== undefined) {
-            playPromise.catch(function () {
-              // Silently handle autoplay restrictions
-            });
+          attachVideoSrc(video);
+        } else {
+          detachVideoSrc(video);
+        }
+      });
+    }, {
+      rootMargin: '600px 0px 600px 0px',
+      threshold: 0.01
+    });
+
+    // Tier 2: Play only when screen enters near-viewport, respecting reduced motion
+    playObserver = new IntersectionObserver(function (entries) {
+      if (!isWorkPageActive) return;
+      entries.forEach(function (entry) {
+        var video = entry.target.querySelector('video');
+        if (!video) return;
+
+        if (entry.isIntersecting) {
+          attachVideoSrc(video);
+          if (!isReducedMotion()) {
+            var playPromise = video.play();
+            if (playPromise !== undefined) {
+              playPromise.catch(function () {
+                // Silently handle autoplay restrictions
+              });
+            }
           }
         } else {
           video.pause();
@@ -173,8 +234,23 @@
 
     var screens = document.querySelectorAll('.cinema-screen');
     screens.forEach(function (screen) {
-      screenObserver.observe(screen);
+      loadObserver.observe(screen);
+      playObserver.observe(screen);
     });
+  }
+
+  if (window.matchMedia) {
+    var reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var syncWorkReducedMotion = function (event) {
+      if (event.matches) {
+        document.querySelectorAll('.cinema-screen-video').forEach(function (video) {
+          video.pause();
+        });
+      }
+    };
+    if (typeof reducedMotionQuery.addEventListener === 'function') {
+      reducedMotionQuery.addEventListener('change', syncWorkReducedMotion);
+    }
   }
 
   // ── Fullscreen Screening Actions (info/promt Section 9, 10, 11, 12, 13) ──
@@ -189,10 +265,11 @@
     isFullscreenOpen = true;
     isUserInteracting = true; // Freeze auto-scroll
 
-    if (!fsOverlay || !fsVideo || !fsBackBtn) {
+    if (!fsOverlay || !fsVideo || !fsBackBtn || !fsMuteBtn) {
       fsOverlay = el('cinemaFullscreenOverlay');
       fsVideo   = el('cinemaFullscreenVideo');
       fsBackBtn = el('cinemaBackBtn');
+      fsMuteBtn = el('cinemaMuteBtn');
     }
 
     if (!fsOverlay || !fsVideo) return;
@@ -212,12 +289,14 @@
     fsVideo.currentTime = 0;
     fsVideo.muted = false;
     fsVideo.volume = 1;
+    syncMuteButton();
     var playPromise = fsVideo.play();
     if (playPromise !== undefined) {
       playPromise.catch(function (err) {
-        // Autoplay policy fallback: try muted then let user know or keep playing
+        // Autoplay policy fallback: try muted then let user unmute via SOUND button
         console.warn('[Work Cinema] Unmuted playback prevented by browser policy, falling back to muted:', err);
         fsVideo.muted = true;
+        syncMuteButton();
         fsVideo.play().catch(function () {});
       });
     }
@@ -436,11 +515,27 @@
       });
     }
 
-    // Global Keydown (ESC to close fullscreen)
+    // SOUND mute/unmute button click
+    if (fsMuteBtn) {
+      fsMuteBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!fsVideo) return;
+        fsVideo.muted = !fsVideo.muted;
+        if (!fsVideo.muted && fsVideo.volume === 0) {
+          fsVideo.volume = 1;
+        }
+        syncMuteButton();
+      });
+    }
+
+    // Global Keydown (ESC to close fullscreen, Tab focus trap inside overlay)
     document.addEventListener('keydown', function (e) {
-      if (isFullscreenOpen && e.key === 'Escape') {
+      if (!isFullscreenOpen) return;
+      if (e.key === 'Escape') {
         e.preventDefault();
         closeFullscreenScreening();
+      } else if (e.key === 'Tab' && fsOverlay && typeof trapFocus === 'function') {
+        trapFocus(fsOverlay, e);
       }
     });
 
@@ -492,25 +587,14 @@
       userInteractionTimer = null;
     }
 
-    // Always re-render with latest WorkData videos upon entering Work page
-    renderWorkPage();
-
-    // Position in Set 1 (middle set) so user can immediately scroll both UP and DOWN seamlessly
+    // Render DOM with lazy data-src first, position at Set 1, THEN attach viewport observers
+    renderWorkPage({ deferObserver: true });
     ensureSet1Position();
     currentScrollY = window.scrollY;
+    initScreenVideoObserver();
 
     // Start auto-scroll loop immediately (info/promt Section 6)
     startAutoScrollLoop();
-
-    // Re-check videos in viewport
-    setTimeout(function () {
-      if (screenObserver) {
-        var screens = document.querySelectorAll('.cinema-screen');
-        screens.forEach(function (screen) {
-          screenObserver.observe(screen);
-        });
-      }
-    }, 100);
   }
 
   function onExitWork() {
@@ -523,22 +607,20 @@
       closeFullscreenScreening();
     }
 
-    if (screenObserver) {
-      screenObserver.disconnect();
-    }
+    disconnectVideoObservers();
 
-    // Pause all reel videos
+    // Pause and release all reel video buffers
     var videos = document.querySelectorAll('.cinema-screen-video');
     videos.forEach(function (v) {
-      v.pause();
+      detachVideoSrc(v);
     });
   }
 
   // ── WorkData Manifest Dynamic Sync ──
   if (window.WorkData && typeof window.WorkData.onUpdate === 'function') {
     window.WorkData.onUpdate(function (newVideos, source) {
-      // Re-render whenever new videos arrive as long as fullscreen overlay is not open
-      if (!isFullscreenOpen) {
+      // Only re-render when Work view is active and fullscreen overlay is not open
+      if (isWorkPageActive && !isFullscreenOpen) {
         renderWorkPage();
       }
     });

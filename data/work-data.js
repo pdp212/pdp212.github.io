@@ -80,6 +80,17 @@
 
   window.__WORK_DATA_SOURCE = currentSource;
 
+  function isDebugEnabled() {
+    return window.__WORK_DATA_DEBUG === true ||
+      (window.location && window.location.search && window.location.search.indexOf('debug=1') !== -1);
+  }
+
+  function debugLog() {
+    if (isDebugEnabled() && typeof console !== 'undefined' && typeof console.log === 'function') {
+      console.log.apply(console, arguments);
+    }
+  }
+
   function notifyListeners() {
     listeners.forEach(function (listener) {
       try {
@@ -97,11 +108,11 @@
     var targetUrl = customUrl || window.WORK_MANIFEST_URL || DEFAULT_MANIFEST_URL;
     currentStatus = 'loading';
 
-    console.log('[WORK DATA] manifest URL:', targetUrl);
+    debugLog('[WORK DATA] manifest URL:', targetUrl);
 
     var promise = fetch(targetUrl, { cache: 'no-cache' })
       .then(function (res) {
-        console.log('[WORK DATA] HTTP status:', res.status, res.statusText);
+        debugLog('[WORK DATA] HTTP status:', res.status, res.statusText);
         if (!res.ok) {
           throw new Error('HTTP ' + res.status + ' ' + res.statusText);
         }
@@ -122,12 +133,12 @@
         currentStatus = 'loaded';
 
         window.__WORK_DATA_SOURCE = 'production_manifest';
-        console.log('[WORK DATA] source:', 'production_manifest');
-        console.log('[WORK DATA] videos:', currentItems);
-        console.log('[WORK DATA] manifest URL:', targetUrl);
-        console.log('[WORK DATA] first video URL:', currentItems[0] ? currentItems[0].url : 'none');
-        console.log('[WORK DATA] parsed videos:', parsed);
-        console.log('[WORK DATA] final video URLs:', parsed.map(function (v) { return v.url; }));
+        debugLog('[WORK DATA] source:', 'production_manifest');
+        debugLog('[WORK DATA] videos:', currentItems);
+        debugLog('[WORK DATA] manifest URL:', targetUrl);
+        debugLog('[WORK DATA] first video URL:', currentItems[0] ? currentItems[0].url : 'none');
+        debugLog('[WORK DATA] parsed videos:', parsed);
+        debugLog('[WORK DATA] final video URLs:', parsed.map(function (v) { return v.url; }));
 
         // Keep global bridges in sync
         window.WORK_VIDEOS = currentItems;
@@ -138,18 +149,18 @@
       })
       .catch(function (err) {
         var reason = err.message || String(err);
-        console.error('[WORK DATA] FALLBACK ROOT CAUSE: Manifest load failed from ' + targetUrl + '. Reason:', reason);
+        console.warn('[WORK DATA] Fallback active (' + targetUrl + '):', reason);
         currentItems = R2_FALLBACK_VIDEOS.map(normalizeItem);
         currentSource = 'r2_fallback';
         currentStatus = 'error';
 
         window.__WORK_DATA_SOURCE = 'r2_fallback';
         window.__WORK_DATA_FALLBACK_REASON = reason;
-        console.log('[WORK DATA] source:', 'r2_fallback');
-        console.log('[WORK DATA] videos:', currentItems);
-        console.log('[WORK DATA] manifest URL:', targetUrl);
-        console.log('[WORK DATA] first video URL:', currentItems[0] ? currentItems[0].url : 'none');
-        console.log('[WORK DATA] final video URLs:', currentItems.map(function (v) { return v.url; }));
+        debugLog('[WORK DATA] source:', 'r2_fallback');
+        debugLog('[WORK DATA] videos:', currentItems);
+        debugLog('[WORK DATA] manifest URL:', targetUrl);
+        debugLog('[WORK DATA] first video URL:', currentItems[0] ? currentItems[0].url : 'none');
+        debugLog('[WORK DATA] final video URLs:', currentItems.map(function (v) { return v.url; }));
 
         window.WORK_VIDEOS = currentItems;
         window.WORK_MOCK_VIDEOS = currentItems;

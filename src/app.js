@@ -10,18 +10,9 @@
     renderMeta();
   }
 
-  // ── Render 4 SPA Page Views ──
+  // ── Render Initial Static SPA Page Views (Work renders lazily on #work entry) ──
   if (typeof renderHomePage === 'function') {
     renderHomePage();
-  }
-  if (typeof renderWorkPage === 'function') {
-    if (window.WorkData && typeof window.WorkData.ready === 'function') {
-      window.WorkData.ready().then(function () {
-        renderWorkPage('all');
-      });
-    } else {
-      renderWorkPage('all');
-    }
   }
   if (typeof renderProfilePage === 'function') {
     renderProfilePage();

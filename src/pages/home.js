@@ -38,6 +38,13 @@
     var displayTag = featuredVideo.tag || 'WED';
     var displayName = featuredVideo.name || 'PHUNGTUONG';
     var videoUrl = featuredVideo.url || 'https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/WED_PHUNGTUONG.wed.mp4';
+    var safeTag = typeof escapeHtml === 'function' ? escapeHtml(displayTag) : displayTag;
+    var safeName = typeof escapeHtml === 'function' ? escapeHtml(displayName) : displayName;
+    var safeVideoUrl = typeof safeUrl === 'function' ? safeUrl(videoUrl) : videoUrl;
+    var safeRole = typeof escapeHtml === 'function' ? escapeHtml(p.role) : p.role;
+    var safeSlogan = typeof escapeHtml === 'function' ? escapeHtml(p.slogan || '') : (p.slogan || '');
+    var safeLocation = typeof escapeHtml === 'function' ? escapeHtml(p.location) : p.location;
+    var safeVertText = typeof escapeHtml === 'function' ? escapeHtml(p.heroVertText || 'PRODUCTION SPECIALIST') : (p.heroVertText || 'PRODUCTION SPECIALIST');
 
     var tickerItems = [
       'CINEMATIC EDITING',
@@ -70,20 +77,20 @@
       + '<div class="hero-divider fade-in" data-delay="200" aria-hidden="true"></div>'
       + '<div class="hero-sub fade-in" data-delay="300">'
       + '<div class="hero-role-block">'
-      + '<p class="hero-role">' + p.role + '</p>'
-      + '<p class="hero-slogan" id="heroSlogan" data-slogan-text="' + (p.slogan || '') + '">' + (p.slogan || '') + '</p>'
+      + '<p class="hero-role">' + safeRole + '</p>'
+      + '<p class="hero-slogan" id="heroSlogan" data-slogan-text="' + safeSlogan + '">' + safeSlogan + '</p>'
       + '</div>'
       + '<div class="hero-location-block">'
       + '<span class="meta-label">BASED IN</span>'
-      + '<span class="meta-value">' + p.location + '</span>'
+      + '<span class="meta-value">' + safeLocation + '</span>'
       + '</div>'
       + '</div>'
       + '</div>'
-      + '<div class="hero-vert-text" aria-hidden="true">' + (p.heroVertText || 'PRODUCTION SPECIALIST') + '</div>'
+      + '<div class="hero-vert-text" aria-hidden="true">' + safeVertText + '</div>'
       + '</section>'
       + '<div class="ticker-strip fade-in" data-delay="400" aria-hidden="true">'
       + '<div class="ticker-inner">'
-      + tickerText.map(function (item) { return '<span class="ticker-item">' + item + '</span>'; }).join('')
+      + tickerText.map(function (item) { return '<span class="ticker-item">' + (typeof escapeHtml === 'function' ? escapeHtml(item) : item) + '</span>'; }).join('')
       + '</div>'
       + '</div>'
       + '<section class="section home-featured-section fade-in" id="homeFeaturedSection" data-delay="0" aria-label="Featured Work">'
@@ -94,10 +101,9 @@
       + '</div>'
       + '<a href="#work" class="btn-outline view-all-btn" id="homeViewAllBtn">View All Projects → WORK</a>'
       + '</div>'
-      + '<div class="home-featured-card" id="homeFeaturedCard" role="button" tabindex="0" aria-label="Featured screening: ' + displayTag + ' — ' + displayName + '. Click to enter WORK Cinema">'
+      + '<div class="home-featured-card" id="homeFeaturedCard" role="button" tabindex="0" aria-label="Featured screening: ' + safeTag + ' — ' + safeName + '. Click to enter WORK Cinema">'
       + '<div class="home-featured-media">'
-      + '<video class="home-featured-video" id="homeFeaturedVideo" src="' + videoUrl + '" loop muted autoplay playsinline webkit-playsinline preload="metadata">'
-      + '<source src="' + videoUrl + '" type="video/mp4">'
+      + '<video class="home-featured-video" id="homeFeaturedVideo" src="' + safeVideoUrl + '" loading="lazy" width="1920" height="1080" loop muted autoplay playsinline webkit-playsinline preload="none">'
       + '</video>'
       + '<div class="cinema-film-grain" aria-hidden="true"></div>'
       + '<div class="cinema-screen-curtain" aria-hidden="true"></div>'
@@ -106,8 +112,8 @@
       + '</div>'
       + '</div>'
       + '<div class="cinema-screen-meta">'
-      + '<span class="cinema-meta-tag" id="homeFeaturedTag">' + displayTag + '</span>'
-      + '<span class="cinema-meta-name" id="homeFeaturedName">' + displayName + '</span>'
+      + '<span class="cinema-meta-tag" id="homeFeaturedTag">' + safeTag + '</span>'
+      + '<span class="cinema-meta-name" id="homeFeaturedName">' + safeName + '</span>'
       + '</div>'
       + '</div>'
       + '<div class="home-cta-box">'
@@ -135,13 +141,14 @@
       });
     }
 
-    // Viewport IntersectionObserver to pause/play featured video
+    // Viewport IntersectionObserver to pause/play featured video (respecting reduced motion)
     if (typeof IntersectionObserver !== 'undefined') {
+      var reducedMotionMq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
       var homeObserver = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           var video = entry.target;
           if (!video) return;
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting && !(reducedMotionMq && reducedMotionMq.matches)) {
             var playPromise = video.play();
             if (playPromise !== undefined) playPromise.catch(function () { });
           } else {
@@ -151,7 +158,14 @@
       }, { threshold: 0.15 });
 
       var fv = el('homeFeaturedVideo');
-      if (fv) homeObserver.observe(fv);
+      if (fv) {
+        homeObserver.observe(fv);
+        if (reducedMotionMq && typeof reducedMotionMq.addEventListener === 'function') {
+          reducedMotionMq.addEventListener('change', function (e) {
+            if (e.matches) fv.pause();
+          });
+        }
+      }
     }
 
     if (typeof window.observeFadeElements === 'function') {
