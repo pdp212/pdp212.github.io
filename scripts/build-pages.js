@@ -1,10 +1,10 @@
 /**
  * scripts/build-pages.js — Public Static Site Artifact Builder
- * Builds `_site/` containing ONLY allowlisted public web assets for GitHub Pages deployment:
+ * Builds `_site/` containing ONLY allowlisted public web assets for Cloudflare deployment:
  *   - Bundles & safely minifies local JS from index.html into app.bundle.min.js (verified via vm.Script)
  *   - Minifies style.css into style.min.css
- *   - Copies allowlisted assets, data/work-manifest.json, .nojekyll, robots.txt, sitemap.xml, 404.html
- *   - Excludes video-pipeline/, scripts/, .env*, docs, unused images, and local dev artifacts
+ *   - Copies allowlisted assets, data/work-manifest.json, _headers, .nojekyll, robots.txt, sitemap.xml, 404.html
+ *   - Excludes video-pipeline/, scripts/, wrangler.jsonc, .env*, docs, unused images, and local dev artifacts
  */
 
 const fs = require('fs');
@@ -212,7 +212,7 @@ function main() {
   fs.mkdirSync(outDir, { recursive: true });
 
   // 1. Copy root static files
-  for (const file of ['.nojekyll', 'robots.txt', 'sitemap.xml', '404.html']) {
+  for (const file of ['.nojekyll', '_headers', 'robots.txt', 'sitemap.xml', '404.html']) {
     const src = path.join(rootDir, file);
     if (!fs.existsSync(src)) {
       throw new Error(`Missing required root file: ${file}`);
@@ -304,6 +304,7 @@ function main() {
     'style.min.css',
     'app.bundle.min.js',
     'data/work-manifest.json',
+    '_headers',
     'robots.txt',
     'sitemap.xml',
     '404.html',
@@ -317,6 +318,7 @@ function main() {
   const forbiddenOutputs = [
     'video-pipeline',
     'scripts',
+    'wrangler.jsonc',
     'deploy.sh',
     '.env',
     '.env.example',

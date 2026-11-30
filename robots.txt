@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pdp212.github.io/sitemap.xml
+Sitemap: https://alopdp.com/sitemap.xml

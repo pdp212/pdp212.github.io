@@ -1,16 +1,17 @@
 /**
  * scripts/test_production_live.js
- * Automated smoke test against LIVE GitHub Pages production: https://pdp212.github.io/
+ * Automated smoke test against LIVE Cloudflare production (default: https://alopdp.com/)
  */
 
 const { spawn } = require('child_process');
+const PROD_URL = (process.env.PROD_URL || 'https://alopdp.com/').replace(/\/+$/, '');
 
 async function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 async function run() {
-  console.log('\n=== RUNNING PRODUCTION LIVE SMOKE TEST (https://pdp212.github.io/) ===\n');
+  console.log(`\n=== RUNNING PRODUCTION LIVE SMOKE TEST (${PROD_URL}/) ===\n`);
 
   const port = 9240 + Math.floor(Math.random() * 50);
   const chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -19,7 +20,7 @@ async function run() {
     '--disable-gpu',
     '--remote-debugging-port=' + port,
     '--user-data-dir=/tmp/test_chrome_prod_' + Date.now(),
-    'https://pdp212.github.io/#home',
+    `${PROD_URL}/#home`,
   ]);
 
   let ws = null;

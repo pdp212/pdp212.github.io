@@ -1,0 +1,15 @@
+{
+  "name": "pdp212-github-io",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./_site",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}
