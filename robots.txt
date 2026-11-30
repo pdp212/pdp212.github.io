@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://alopdp.com/sitemap.xml
+Sitemap: https://portfolio.alopdp.com/sitemap.xml

@@ -1,10 +1,10 @@
 /**
  * scripts/test_production_live.js
- * Automated smoke test against LIVE Cloudflare production (default: https://alopdp.com/)
+ * Automated smoke test against LIVE Cloudflare production (default: https://portfolio.alopdp.com/)
  */
 
 const { spawn } = require('child_process');
-const PROD_URL = (process.env.PROD_URL || 'https://alopdp.com/').replace(/\/+$/, '');
+const PROD_URL = (process.env.PROD_URL || 'https://portfolio.alopdp.com/').replace(/\/+$/, '');
 
 async function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
