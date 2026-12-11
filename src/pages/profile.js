@@ -50,6 +50,32 @@ function renderProfilePage() {
       + '</div>';
   }).join('');
 
+  var expList = Array.isArray(a.experience) ? a.experience : [];
+  var expHtml = expList.length
+    ? '<div class="experience-block fade-in" data-delay="150">'
+      +   '<p class="skills-eyebrow">Work Experience</p>'
+      +   expList.map(function (exp) {
+            var metaParts = [exp.period, exp.location].filter(Boolean).map(esc).join(' · ');
+            var respHtml = Array.isArray(exp.responsibilities) && exp.responsibilities.length
+              ? '<ul class="exp-list">' + exp.responsibilities.map(function (item) {
+                  return '<li>' + esc(item) + '</li>';
+                }).join('') + '</ul>'
+              : '';
+            return ''
+              + '<article class="exp-card">'
+              +   '<div class="exp-header">'
+              +     '<div>'
+              +       '<h4 class="exp-position">' + esc(exp.position) + '</h4>'
+              +       '<p class="exp-company">' + esc(exp.company) + '</p>'
+              +     '</div>'
+              +     (metaParts ? '<span class="exp-meta">' + metaParts + '</span>' : '')
+              +   '</div>'
+              +   respHtml
+              + '</article>';
+          }).join('')
+      + '</div>'
+    : '';
+
   container.innerHTML = ''
     + '<section class="section about-section" aria-label="Profile and Background">'
     +   '<div class="section-header fade-in">'
@@ -70,6 +96,7 @@ function renderProfilePage() {
     +       '<div class="education-cards">' + eduHtml + '</div>'
     +     '</div>'
     +   '</div>'
+    +   expHtml
     +   '<div class="profile-ai-divider" aria-hidden="true"></div>'
     +   '<div class="ai-layout">'
     +     '<div class="ai-intro fade-in" data-delay="0">'

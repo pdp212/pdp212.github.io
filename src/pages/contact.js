@@ -22,6 +22,9 @@ function renderContactPage() {
   var safeContactLocation = esc(c.location);
   var safeLinkedinUrl = c.socials.linkedin ? urlSafe(c.socials.linkedin) : '';
   var safeBehanceUrl = c.socials.behance ? urlSafe(c.socials.behance) : '';
+  var safeYoutubeUrl = c.socials.youtube ? urlSafe(c.socials.youtube) : '';
+  var safeInstagramUrl = c.socials.instagram ? urlSafe(c.socials.instagram) : '';
+  var safeGithubUrl = c.socials.github ? urlSafe(c.socials.github) : '';
 
   container.innerHTML = ''
     + '<section class="section contact-section" aria-label="Contact Information">'
@@ -37,6 +40,8 @@ function renderContactPage() {
     +       '<p class="contact-subtext">Available for commercial cinematography, post-production supervision, documentary editing, and motion design worldwide.</p>'
     +       '<div class="contact-action-box">'
     +         '<a href="' + safeInquiryHref + '" class="btn-accent contact-cta-btn">Send Project Inquiry ↗</a>'
+    +         '<button type="button" class="btn-outline contact-copy-btn" id="copyEmailBtn">Copy Email</button>'
+    +         '<span class="contact-copy-status" id="copyEmailStatus" role="status" aria-live="polite"></span>'
     +       '</div>'
     +     '</div>'
     +     '<div class="contact-info fade-in" data-delay="200" id="contactInfo">'
@@ -62,6 +67,9 @@ function renderContactPage() {
     +       '<div class="contact-links">'
     +         (safeLinkedinUrl ? '<a href="' + safeLinkedinUrl + '" target="_blank" rel="noopener noreferrer" class="contact-platform-link" id="linkedinLink">' + (icons.linkedin ? '<img src="' + urlSafe(icons.linkedin) + '" class="social-icon" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:8px;">' : '') + 'LinkedIn ↗</a>' : '')
     +         (safeBehanceUrl  ? '<a href="' + safeBehanceUrl  + '" target="_blank" rel="noopener noreferrer" class="contact-platform-link" id="behanceLink">'  + (icons.behance  ? '<img src="' + urlSafe(icons.behance)  + '" class="social-icon" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:8px;">' : '') + 'Behance ↗</a>'  : '')
+    +         (safeYoutubeUrl  ? '<a href="' + safeYoutubeUrl  + '" target="_blank" rel="noopener noreferrer" class="contact-platform-link" id="youtubeLink">YouTube ↗</a>' : '')
+    +         (safeInstagramUrl ? '<a href="' + safeInstagramUrl + '" target="_blank" rel="noopener noreferrer" class="contact-platform-link" id="instagramLink">Instagram ↗</a>' : '')
+    +         (safeGithubUrl   ? '<a href="' + safeGithubUrl   + '" target="_blank" rel="noopener noreferrer" class="contact-platform-link" id="githubLink">GitHub ↗</a>' : '')
     +       '</div>'
     +     '</div>'
     +   '</div>'
@@ -73,4 +81,47 @@ function renderContactPage() {
     +     '</div>'
     +   '</footer>'
     + '</section>';
+
+  var copyBtn = el('copyEmailBtn');
+  var copyStatus = el('copyEmailStatus');
+  if (copyBtn && copyStatus) {
+    var statusTimer = null;
+    copyBtn.addEventListener('click', function () {
+      var emailStr = c.email || '';
+      function showStatus(ok) {
+        copyStatus.textContent = ok
+          ? 'Copied ' + emailStr + ' to clipboard.'
+          : 'Email: ' + emailStr;
+        clearTimeout(statusTimer);
+        statusTimer = setTimeout(function () {
+          copyStatus.textContent = '';
+        }, 4000);
+      }
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(emailStr).then(
+          function () { showStatus(true); },
+          function () { fallbackCopy(emailStr, showStatus); }
+        );
+      } else {
+        fallbackCopy(emailStr, showStatus);
+      }
+    });
+  }
+}
+
+function fallbackCopy(text, done) {
+  var ok = false;
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    ok = document.execCommand('copy');
+  } catch (e) {}
+  document.body.removeChild(ta);
+  done(ok);
 }

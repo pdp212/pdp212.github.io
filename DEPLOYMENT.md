@@ -5,13 +5,13 @@
   - `github-pages/`: Public portfolio Git repository (`pdp212/pdp212.github.io`) validated by GitHub Actions and deployed to Cloudflare Workers Static Assets (`_site/`).
   - `video-pipeline/`: Standalone local video delivery desktop/CLI app targeting `../github-pages/data/work-manifest.json` (never committed or deployed to GitHub or Cloudflare).
 - **Platform:** Cloudflare Workers Static Assets (Git integration via `wrangler.jsonc`, serving `_site/` with `_headers`)
-- **Production URL:** [https://portfolio.alopdp.com/](https://portfolio.alopdp.com/)
+- **Production URL:** [https://alopdp.com/](https://alopdp.com/) (with `www.alopdp.com` and `portfolio.alopdp.com` routed as aliases)
 - **Repository:** `pdp212/pdp212.github.io`
 - **Branch:** `main`
-- **Root Domain:** Custom domain `portfolio.alopdp.com`, served from root (`/`) without subpath prefix.
+- **Root Domain:** Custom domains `alopdp.com`, `www.alopdp.com`, and `portfolio.alopdp.com`, served from root (`/`) without subpath prefix.
 
 ## 2. CI/CD Architecture (Cloudflare Workers Builds + GitHub Actions Gate)
-Every push to `main` triggers Cloudflare Workers Builds to validate, build `_site/`, and deploy live to `https://portfolio.alopdp.com/`, alongside a GitHub Actions validation gate.
+Every push to `main` triggers Cloudflare Workers Builds to validate, build `_site/`, and deploy live to `https://alopdp.com/`, alongside a GitHub Actions validation gate.
 
 ```
 git push origin main
@@ -23,7 +23,7 @@ git push origin main
        └─► Cloudflare Workers Builds (wrangler.jsonc)
               ├─► 1. Build: node scripts/validate.js && node scripts/build-pages.js
               ├─► 2. Deploy: npx wrangler deploy (uploads _site/ + _headers)
-              └─► Production: https://portfolio.alopdp.com/
+              └─► Production: https://alopdp.com/
 ```
 
 ## 3. Security & Secret Management

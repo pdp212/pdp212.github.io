@@ -9,6 +9,9 @@ PORTFOLIO_DATA.contact = {
   socials: {
     linkedin: 'https://www.linkedin.com/in/phanducphat23',
     behance: 'https://www.behance.net/pdp23',
+    youtube: 'https://www.youtube.com/@phanducphat2310',
+    instagram: 'https://www.instagram.com/pdp_2323',
+    github: 'https://github.com/pdp212',
   },
 
   icons: {

@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**🌐 Live:** [portfolio.alopdp.com](https://portfolio.alopdp.com) &nbsp;·&nbsp; **📦 Repo:** [github.com/pdp212/pdp212.github.io](https://github.com/pdp212/pdp212.github.io)
+**🌐 Live:** [alopdp.com](https://alopdp.com) (alias: [portfolio.alopdp.com](https://portfolio.alopdp.com)) &nbsp;·&nbsp; **📦 Repo:** [github.com/pdp212/pdp212.github.io](https://github.com/pdp212/pdp212.github.io)
 
 *Professional Video Editor & Camera Operator | Motion Designer*
 
@@ -26,7 +26,7 @@ Dự án được xây dựng hoàn toàn bằng **Vanilla JavaScript (ES Module
 
 ```text
 /Users/sss-phat/Developer/github-portfolio/
-├── github-pages/               # PROJECT 1: Public Portfolio Git Repo (portfolio.alopdp.com)
+├── github-pages/               # PROJECT 1: Public Portfolio Git Repo (alopdp.com)
 │   ├── .github/workflows/deploy.yml  # CI validate & build _site/ gate
 │   ├── wrangler.jsonc                # Cloudflare Workers Static Assets config
 │   ├── _headers                      # Cloudflare security & cache headers

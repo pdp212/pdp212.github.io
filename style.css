@@ -5,6 +5,7 @@
 
 /* ─── DESIGN TOKENS ─────────────────────────────────────────────── */
 :root {
+  color-scheme: dark;
   --bg:           #0e0e0e;
   --bg-2:         #161616;
   --text:         #F5F5F7;
@@ -958,7 +959,7 @@ a.contact-value:hover { color: var(--accent); }
 
 .contact-divider { height: 1px; background: var(--border); }
 
-.contact-links { display: flex; gap: var(--spacing-md); padding-top: var(--spacing-md); }
+.contact-links { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; padding-top: var(--spacing-md); }
 
 .contact-platform-link {
   font-size: 0.7rem;
@@ -1741,6 +1742,75 @@ a.contact-value:hover { color: var(--accent); }
 }
 
 /* ── Profile Page Specifics ── */
+.experience-block {
+  margin-top: var(--spacing-lg);
+}
+
+.exp-card {
+  padding: 1.75rem 2rem;
+  background: #050505;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 0;
+}
+
+.exp-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem 1.5rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.exp-position {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.exp-company {
+  font-size: 0.85rem;
+  color: var(--accent);
+  margin-top: 0.25rem;
+}
+
+.exp-meta {
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}
+
+.exp-list {
+  list-style: none;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.exp-list li {
+  position: relative;
+  padding-left: 1.15rem;
+  font-size: 0.88rem;
+  color: rgba(245, 245, 247, 0.78);
+  line-height: 1.65;
+}
+
+.exp-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.65em;
+  width: 6px;
+  height: 1px;
+  background: var(--accent);
+}
+
 .profile-ai-divider {
   width: 100%;
   height: 1px;
@@ -1771,6 +1841,10 @@ a.contact-value:hover { color: var(--accent); }
 
 .contact-action-box {
   margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .contact-cta-btn {
@@ -1779,6 +1853,21 @@ a.contact-value:hover { color: var(--accent); }
   font-size: 0.72rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
+}
+
+.contact-copy-btn {
+  padding: 0.9rem 1.4rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  border-radius: 0;
+}
+
+.contact-copy-status {
+  flex-basis: 100%;
+  min-height: 1.2em;
+  font-size: 0.75rem;
+  color: var(--accent);
 }
 
 /* ─── SCROLLBAR ───────────────────────────────────────────────────── */
