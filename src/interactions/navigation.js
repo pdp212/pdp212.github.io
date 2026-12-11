@@ -17,6 +17,7 @@
   var burger     = el('navBurger');
   var mobileMenu = el('navMobile');
   var currentPage = null;
+  var pendingHistoryTarget = null;
 
   // ── Helper: Update Nav Links Active States ──
   function updateNavLinks(target) {
@@ -46,9 +47,12 @@
       return;
     }
 
-    // Transition Lock: Prevent double transition if already transitioning
+    // Transition Lock: Prevent double clicks; queue browser Back/Forward history navigation
     if ((window.VideoTransitions && window.VideoTransitions.isPlaying()) ||
         (window.PageTransitions && window.PageTransitions.isTransitioning())) {
+      if (isHistoryNavigation) {
+        pendingHistoryTarget = target;
+      }
       return;
     }
 
@@ -106,6 +110,15 @@
 
     function onDone() {
       closeMobileMenu();
+      if (pendingHistoryTarget && pendingHistoryTarget !== currentPage) {
+        var nextTarget = pendingHistoryTarget;
+        pendingHistoryTarget = null;
+        setTimeout(function () {
+          navigateTo(nextTarget, true);
+        }, 0);
+      } else {
+        pendingHistoryTarget = null;
+      }
     }
 
     // 1. Primary: Video-based cinematic transition

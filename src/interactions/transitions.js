@@ -64,12 +64,6 @@
 
       var targetLevel = parseInt(fillEl.style.getPropertyValue('--fill') || percentEl.textContent, 10) || 80;
 
-      if (isReducedMotion()) {
-        fillEl.style.width = targetLevel + '%';
-        percentEl.textContent = targetLevel + '%';
-        return;
-      }
-
       // Reset to 0 initially
       fillEl.style.transition = 'none';
       fillEl.style.width = '0%';
@@ -144,19 +138,30 @@
 
     // Page-specific JS hooks
     if (pageId === 'home') {
+      // Reset stale parallax inline styles from previous scroll before entrance runs
+      var heroName = view.querySelector('.hero-name');
+      if (heroName) heroName.style.transform = '';
+      var heroTopBar = view.querySelector('.hero-top-bar');
+      if (heroTopBar) heroTopBar.style.opacity = '';
+
       // Typewriter starts after hero identity & showreel settle (~700ms)
       if (typeof initTypewriter === 'function') {
-        setTimeout(initTypewriter, isReducedMotion() ? 0 : 700);
+        setTimeout(initTypewriter, 700);
       }
     } else if (pageId === 'profile') {
-      // Skill telemetry animation
+      // Skill telemetry animation & observe fade-in blocks (including Work Experience)
       runProfileSkillTelemetry();
-    } else if (pageId === 'work') {
+      if (typeof observeFadeElements === 'function') {
+        setTimeout(observeFadeElements, 50);
+      }
+    } else if (pageId === 'work' || pageId === 'contact') {
       // Re-observe fade elements if any
       if (typeof observeFadeElements === 'function') {
         setTimeout(observeFadeElements, 50);
       }
-    } else if (pageId === 'contact') {
+    }
+
+    if (pageId === 'contact') {
       // Trigger radar pulse on status beacon
       var badge = view.querySelector('.contact-availability-badge');
       if (badge) {
@@ -169,26 +174,11 @@
 
   /**
    * Main Page Transition Orchestrator
+   * Always runs cinematic shutter & entrance choreography even under reduced-motion preferences.
    */
   function executePageTransition(fromPageId, toPageId, onSwitchState, onDone) {
     if (isTransitioning) {
       return false; // Prevent double transitions
-    }
-
-    // Direct bypass for reduced motion (Section 9 Specification)
-    if (isReducedMotion()) {
-      var currentView = fromPageId ? document.getElementById('page-' + fromPageId) : null;
-      if (currentView) {
-        currentView.classList.remove('active', 'page-exit');
-        currentView.setAttribute('aria-hidden', 'true');
-      }
-      if (typeof onSwitchState === 'function') {
-        onSwitchState();
-      }
-      window.scrollTo(0, 0);
-      runPageEntranceChoreography(toPageId);
-      if (typeof onDone === 'function') onDone();
-      return true;
     }
 
     isTransitioning = true;
