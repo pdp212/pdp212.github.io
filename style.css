@@ -1908,22 +1908,29 @@ body:has(#page-work.active) {
   width: 100%;
   position: relative;
   background: #000000;
-  padding-top: calc(var(--nav-h) + 12px);
+  padding-top: calc(var(--nav-h) + 52px);
   margin: 0;
   overflow-x: hidden;
 }
 
-/* Micro Cinema Metadata / Editorial Annotations (No Bar, No Panel) */
+/* Fixed Micro Cinema Metadata & Role Filter Bar */
 .cinema-micro-annotation {
+  position: fixed;
+  top: var(--nav-h);
+  left: 0;
+  right: 0;
+  z-index: 880;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 10px 16px;
+  gap: 8px 16px;
   width: 100%;
-  padding: 0 32px 14px 32px;
-  background: transparent;
-  border: none;
+  padding: 10px 32px;
+  background: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   font-family: 'Roboto', sans-serif;
   font-size: 10px;
   font-weight: 400;
@@ -2561,15 +2568,22 @@ body:has(#page-work.active) {
 
   /* Cinema Room Mobile Adaptations */
   .work-cinema-room {
-    padding-top: calc(var(--nav-h) + 8px);
+    padding-top: calc(var(--nav-h) + 52px);
   }
   .cinema-micro-annotation {
-    padding: 0 16px 10px 16px;
+    padding: 8px 16px;
+    justify-content: center;
     font-size: 9px;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.16em;
   }
+  .cinema-anno-left,
   .cinema-anno-right {
     display: none;
+  }
+  .work-filter-btn {
+    padding: 5px 9px;
+    font-size: 9px;
+    letter-spacing: 0.12em;
   }
   .cinema-screen {
     height: clamp(340px, 62vh, 480px);
