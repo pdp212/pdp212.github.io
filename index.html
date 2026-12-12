@@ -119,12 +119,15 @@
   <div class="cinema-fullscreen-overlay" id="cinemaFullscreenOverlay" role="dialog" aria-modal="true" aria-label="Film Screening Room" aria-hidden="true">
     <div class="cinema-fullscreen-video-container">
       <video class="cinema-fullscreen-video" id="cinemaFullscreenVideo" playsinline webkit-playsinline preload="none"></video>
+      <div class="cinema-fullscreen-embed" id="cinemaFullscreenEmbed" hidden></div>
       <div class="cinema-fullscreen-grain" aria-hidden="true"></div>
     </div>
     <button class="cinema-back-btn" id="cinemaBackBtn" type="button" aria-label="Exit screening and return to cinema room">
       <span class="cinema-back-text">BACK</span>
     </button>
+    <button class="cinema-info-btn" id="cinemaInfoBtn" type="button" aria-expanded="false" aria-controls="cinemaCreditsDrawer">CREDITS</button>
     <button class="cinema-mute-btn" id="cinemaMuteBtn" type="button" aria-label="Mute screening audio" aria-pressed="false">SOUND: ON</button>
+    <aside class="cinema-credits-drawer" id="cinemaCreditsDrawer" hidden aria-label="Project Credits and Technical Details"></aside>
   </div>
 
   <!-- ═ DATA LAYER ═ -->

@@ -2,37 +2,31 @@
   {
     "key": "can2016_gyro_speedram.mp4",
     "url": "https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/can2016_gyro_speedram.mp4",
-    "tag": "CAN2016",
-    "name": "gyro_speedram"
+    "tag": "EVENT",
+    "name": "Viettien House Da Nang — Grand Opening Recap"
   },
   {
     "key": "RECAP_EDVN2026_wedr2.002.mp4",
     "url": "https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/RECAP_EDVN2026_wedr2.002.mp4",
     "tag": "RECAP",
-    "name": "EDVN2026_wedr2.002"
+    "name": "EDVN 2026"
   },
   {
     "key": "SHORT_BAMBIBEERCLUB.mp4",
     "url": "https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/SHORT_BAMBIBEERCLUB.mp4",
     "tag": "SHORT",
-    "name": "BAMBIBEERCLUB"
-  },
-  {
-    "key": "WED_NHUTUAN.webr2.mp4",
-    "url": "https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/WED_NHUTUAN.webr2.mp4",
-    "tag": "WED",
-    "name": "NHUTUAN.webr2"
+    "name": "Bambi Beer Club"
   },
   {
     "key": "WED_PHUNGTUONG.wed.mp4",
     "url": "https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/WED_PHUNGTUONG.wed.mp4",
     "tag": "WED",
-    "name": "PHUNGTUONG"
+    "name": "Phung & Tuong"
   },
   {
     "key": "WED_TUTRA.001.mp4",
     "url": "https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/WED_TUTRA.001.mp4",
     "tag": "WED",
-    "name": "TUTRA.001"
+    "name": "Tu & Tra"
   }
 ]
