@@ -150,9 +150,7 @@
       filteredItems = allItems;
     }
 
-    var totalCount = countByCategory(allItems, 'all');
-    var proCount = countByCategory(allItems, 'production');
-    var postCount = countByCategory(allItems, 'post-production');
+    // Role counts omitted from UI per minimal header-matched filter bar design
 
     // 1 Base set contains at least 6 screens
     var baseSet = [];
@@ -209,9 +207,9 @@
 
     var filterBarHtml = ''
       + '<div class="work-filter-bar" role="group" aria-label="Filter projects by role">'
-      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'all' ? ' is-active' : '') + '" data-work-filter="all" aria-pressed="' + (activeFilter === 'all') + '">ALL (' + totalCount + ')</button>'
-      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'production' ? ' is-active' : '') + '" data-work-filter="production" aria-pressed="' + (activeFilter === 'production') + '">PRODUCTION (' + proCount + ')</button>'
-      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'post-production' ? ' is-active' : '') + '" data-work-filter="post-production" aria-pressed="' + (activeFilter === 'post-production') + '">POST-PRODUCTION (' + postCount + ')</button>'
+      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'all' ? ' is-active' : '') + '" data-work-filter="all" aria-pressed="' + (activeFilter === 'all') + '">ALL</button>'
+      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'production' ? ' is-active' : '') + '" data-work-filter="production" aria-pressed="' + (activeFilter === 'production') + '">PRODUCTION</button>'
+      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'post-production' ? ' is-active' : '') + '" data-work-filter="post-production" aria-pressed="' + (activeFilter === 'post-production') + '">POST-PRODUCTION</button>'
       + '</div>';
 
     container.innerHTML = ''

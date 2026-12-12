@@ -1908,15 +1908,16 @@ body:has(#page-work.active) {
   width: 100%;
   position: relative;
   background: #000000;
-  padding-top: calc(var(--nav-h) + 52px);
+  padding-top: 0;
   margin: 0;
   overflow-x: hidden;
 }
 
-/* Fixed Micro Cinema Metadata & Role Filter Bar */
+/* Fixed Bottom Transparent Cinema Metadata & Role Filter Bar (mirrors floating #navbar) */
 .cinema-micro-annotation {
   position: fixed;
-  top: var(--nav-h);
+  top: auto;
+  bottom: 0;
   left: 0;
   right: 0;
   z-index: 880;
@@ -1926,17 +1927,21 @@ body:has(#page-work.active) {
   align-items: center;
   gap: 8px 16px;
   width: 100%;
-  padding: 10px 32px;
-  background: rgba(0, 0, 0, 0.88);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  min-height: var(--nav-h);
+  padding: 0 32px env(safe-area-inset-bottom) 32px;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  box-shadow: none;
+  pointer-events: none;
   font-family: 'Roboto', sans-serif;
   font-size: 10px;
   font-weight: 400;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.5);
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.55);
   user-select: none;
 }
 
@@ -1944,33 +1949,35 @@ body:has(#page-work.active) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 1.75rem;
+  pointer-events: auto;
 }
 
 .work-filter-btn {
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: none;
+  border-bottom: 1px solid transparent;
   border-radius: 0;
-  color: rgba(255, 255, 255, 0.62);
+  color: rgba(255, 255, 255, 0.5);
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.55);
   font-family: 'Roboto', sans-serif;
-  font-size: 10px;
-  font-weight: 500;
+  font-size: 0.72rem;
+  font-weight: 400;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  padding: 6px 12px;
+  padding: 4px 0;
   cursor: pointer;
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 
 .work-filter-btn:hover {
   color: #FFFFFF;
-  border-color: rgba(255, 255, 255, 0.36);
 }
 
 .work-filter-btn.is-active {
-  background: #C5A880;
-  border-color: #C5A880;
-  color: #000000;
+  background: transparent;
+  border-bottom-color: #C5A880;
+  color: #FFFFFF;
   font-weight: 700;
 }
 
@@ -2172,7 +2179,7 @@ body:has(#page-work.active) {
 
 .cinema-meta-bottom {
   position: absolute;
-  bottom: 28px;
+  bottom: 64px;
   right: 32px;
   left: 32px;
   display: flex;
@@ -2568,10 +2575,11 @@ body:has(#page-work.active) {
 
   /* Cinema Room Mobile Adaptations */
   .work-cinema-room {
-    padding-top: calc(var(--nav-h) + 52px);
+    padding-top: 0;
   }
   .cinema-micro-annotation {
-    padding: 8px 16px;
+    min-height: 52px;
+    padding: 0 16px env(safe-area-inset-bottom) 16px;
     justify-content: center;
     font-size: 9px;
     letter-spacing: 0.16em;
@@ -2580,10 +2588,13 @@ body:has(#page-work.active) {
   .cinema-anno-right {
     display: none;
   }
+  .work-filter-bar {
+    gap: 1.15rem;
+  }
   .work-filter-btn {
-    padding: 5px 9px;
-    font-size: 9px;
-    letter-spacing: 0.12em;
+    padding: 4px 0;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
   }
   .cinema-screen {
     height: clamp(340px, 62vh, 480px);
@@ -2598,7 +2609,7 @@ body:has(#page-work.active) {
     opacity: 0.85;
   }
   .cinema-meta-bottom {
-    bottom: 16px;
+    bottom: 56px;
     right: 16px;
     left: 16px;
   }
