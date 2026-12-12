@@ -839,15 +839,6 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.1;
   color: var(--secondary);
   text-transform: uppercase;
 }
-.skill-bar-percent {
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  color: var(--accent);
-  opacity: 0;
-  transition: opacity 0.4s 1s;
-}
-.skill-fill.animated ~ .skill-bar-percent,
-.skill-bar-item:has(.skill-fill.animated) .skill-bar-percent { opacity: 1; }
 
 .skill-bar {
   width: 100%;
@@ -962,18 +953,32 @@ a.contact-value:hover { color: var(--accent); }
 .contact-links { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; padding-top: var(--spacing-md); }
 
 .contact-platform-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 0.7rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--secondary);
   border-bottom: 1px solid var(--border);
-  padding-bottom: 2px;
+  padding-bottom: 4px;
   transition: color 0.3s, border-color 0.3s, letter-spacing 0.3s var(--ease);
+}
+.social-icon-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  fill: currentColor;
+  opacity: 0.82;
+  transition: opacity 0.3s ease;
 }
 .contact-platform-link:hover {
   color: var(--accent);
   border-color: var(--accent);
   letter-spacing: 0.3em;
+}
+.contact-platform-link:hover .social-icon-svg {
+  opacity: 1;
 }
 
 /* Footer */
@@ -2372,30 +2377,37 @@ body:has(#page-work.active) {
   left: max(32px, env(safe-area-inset-left) + 16px);
   bottom: max(28px, env(safe-area-inset-bottom) + 16px);
   z-index: 1002;
-  background: rgba(0, 0, 0, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  border: none;
   border-radius: 0;
   color: #FFFFFF;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.55);
   font-family: 'Roboto', sans-serif;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  padding: 10px 16px;
+  padding: 10px 4px;
   min-width: 80px;
   min-height: 44px;
   cursor: pointer;
-  opacity: 0.85;
-  transition: opacity 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  opacity: 0.65;
+  transition: opacity 0.2s ease, color 0.2s ease, letter-spacing 0.2s ease;
 }
 
 .cinema-info-btn:hover,
-.cinema-info-btn:focus-visible,
 .cinema-info-btn.is-active {
   opacity: 1;
-  border-color: #C5A880;
   color: #C5A880;
+  letter-spacing: 0.28em;
   outline: none;
+}
+
+.cinema-info-btn:focus-visible {
+  opacity: 1;
+  color: #C5A880;
+  outline: 1px solid rgba(197, 168, 128, 0.45);
+  outline-offset: 4px;
 }
 
 .cinema-credits-drawer {

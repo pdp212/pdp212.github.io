@@ -26,7 +26,6 @@ function renderProfilePage() {
       + '<div class="skill-bar-item">'
       +   '<div class="skill-bar-header">'
       +     '<span class="skill-bar-label">' + esc(bar.label) + '</span>'
-      +     '<span class="skill-bar-percent">' + level + '%</span>'
       +   '</div>'
       +   '<div class="skill-bar">'
       +     '<div class="skill-fill" style="--fill:' + level + '%"></div>'

@@ -60,20 +60,22 @@
     barItems.forEach(function (item, idx) {
       var percentEl = item.querySelector('.skill-bar-percent');
       var fillEl = item.querySelector('.skill-fill');
-      if (!percentEl || !fillEl) return;
+      if (!fillEl) return;
 
-      var targetLevel = parseInt(fillEl.style.getPropertyValue('--fill') || percentEl.textContent, 10) || 80;
+      var targetLevel = parseInt(fillEl.style.getPropertyValue('--fill') || (percentEl ? percentEl.textContent : ''), 10) || 80;
 
       // Reset to 0 initially
       fillEl.style.transition = 'none';
       fillEl.style.width = '0%';
-      percentEl.textContent = '0%';
+      if (percentEl) percentEl.textContent = '0%';
 
       // Start stagger animation as right dossier panel settles
       var delay = 240 + idx * 70;
       setTimeout(function () {
         fillEl.style.transition = 'width 0.8s cubic-bezier(0.16, 1, 0.3, 1)';
         fillEl.style.width = targetLevel + '%';
+
+        if (!percentEl) return;
 
         // Count up numbers in sync with bar expansion
         var startTime = performance.now();
