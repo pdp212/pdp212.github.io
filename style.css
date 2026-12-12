@@ -2258,6 +2258,8 @@ body:has(#page-work.active) {
   justify-content: center;
   background: #000000;
   position: relative;
+  z-index: 1;
+  isolation: isolate;
 }
 
 .cinema-fullscreen-video {
@@ -2376,7 +2378,7 @@ body:has(#page-work.active) {
   position: fixed;
   left: max(32px, env(safe-area-inset-left) + 16px);
   bottom: max(28px, env(safe-area-inset-bottom) + 16px);
-  z-index: 1002;
+  z-index: 1006;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -2414,7 +2416,9 @@ body:has(#page-work.active) {
   position: fixed;
   left: max(32px, env(safe-area-inset-left) + 16px);
   bottom: max(84px, env(safe-area-inset-bottom) + 72px);
-  z-index: 1001;
+  z-index: 1005;
+  isolation: isolate;
+  transform: translateZ(0);
   width: min(calc(100vw - 64px), 520px);
   max-height: min(68vh, 520px);
   overflow-y: auto;

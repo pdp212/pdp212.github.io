@@ -24,6 +24,7 @@ const ALLOWED_ASSETS = [
   'assets/icon/Logo_dtu-01.png',
   'assets/icon/Behance_logo/Behance_logo_white.png',
   'assets/icon/LinkedIn_Logo/LinkedIn_Logo_White.png',
+  'assets/images/projects/phia-sau-con-mua.webp',
   'assets/images/projects/don-xuan.webp',
   'assets/images/projects/twinkling-yuletide.webp',
   'assets/images/projects/green-christmas.webp',

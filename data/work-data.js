@@ -43,6 +43,27 @@
 
   var EXTERNAL_PROJECTS = [
     {
+      id: 'yt-phia-sau-con-mua',
+      key: 'yt-phia-sau-con-mua',
+      mediaType: 'youtube',
+      youtubeId: 'ysOPRJvEzuU',
+      extraVideos: [
+        { label: 'Official MV', youtubeId: 'ysOPRJvEzuU' },
+        { label: 'Official Teaser', youtubeId: 'Q7Pc5672qXA' },
+      ],
+      url: 'https://www.youtube.com/watch?v=ysOPRJvEzuU',
+      tag: 'MUSIC',
+      name: 'Phía Sau Cơn Mưa — Libber Band',
+      categories: ['production'],
+      role: 'Technical Crew (On-Set Production)',
+      client: 'Libber Band',
+      partner: 'Silver Swallows Studio · Dir. Dương UK',
+      date: 'June 2026',
+      deliverables: 'Official Music Video & Official Teaser',
+      gear: 'CINEB Equipment · Studio Production at Silver Swallows Studio',
+      poster: 'assets/images/projects/phia-sau-con-mua.webp',
+    },
+    {
       id: 'yt-don-xuan',
       key: 'yt-don-xuan',
       mediaType: 'youtube',
