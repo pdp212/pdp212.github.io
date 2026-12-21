@@ -1073,8 +1073,8 @@ a.contact-value:hover { color: var(--accent); }
 .page-transition-video {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   z-index: 960;
   background: rgba(0, 0, 0, 0);
   pointer-events: none;
@@ -1082,7 +1082,7 @@ a.contact-value:hover { color: var(--accent); }
   visibility: hidden;
   overflow: hidden;
   will-change: opacity, background-color;
-  transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
 }
 
 .page-transition-video.active {
@@ -1102,10 +1102,13 @@ a.contact-value:hover { color: var(--accent); }
 
 .page-transition-video-element {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  max-width: none;
+  max-height: none;
   object-fit: cover;
+  object-position: center center;
   background: #000000;
   pointer-events: none;
   opacity: 0;
@@ -1116,7 +1119,7 @@ a.contact-value:hover { color: var(--accent); }
 
 .page-transition-video.entering .page-transition-video-element {
   animation:
-    transitionPopScale 0.42s cubic-bezier(0.18, 1.52, 0.32, 1) forwards,
+    transitionPopScale 0.42s linear forwards,
     transitionPopFade 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
@@ -1128,15 +1131,14 @@ a.contact-value:hover { color: var(--accent); }
 @keyframes transitionPopScale {
   0% {
     transform: scale(0.48);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
-  54% {
-    transform: scale(1.09);
-  }
-  78% {
-    transform: scale(0.985);
+  56% {
+    transform: scale(1.10);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   100% {
-    transform: scale(1);
+    transform: scale(1.015);
   }
 }
 
@@ -1152,11 +1154,11 @@ a.contact-value:hover { color: var(--accent); }
 @keyframes transitionPopOut {
   0% {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1.015);
   }
   100% {
     opacity: 1;
-    transform: scale(1.045);
+    transform: scale(1.06);
   }
 }
 
