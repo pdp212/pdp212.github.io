@@ -1082,7 +1082,7 @@ a.contact-value:hover { color: var(--accent); }
   visibility: hidden;
   overflow: hidden;
   will-change: opacity, background-color;
-  transition: background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page-transition-video.active {
@@ -1115,29 +1115,37 @@ a.contact-value:hover { color: var(--accent); }
 }
 
 .page-transition-video.entering .page-transition-video-element {
-  animation: transitionPopIn 0.38s cubic-bezier(0.18, 1.52, 0.32, 1) forwards;
+  animation:
+    transitionPopScale 0.42s cubic-bezier(0.18, 1.52, 0.32, 1) forwards,
+    transitionPopFade 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .page-transition-video.leaving .page-transition-video-element {
+  opacity: 1;
   animation: transitionPopOut 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes transitionPopIn {
+@keyframes transitionPopScale {
   0% {
-    opacity: 0;
     transform: scale(0.48);
   }
   54% {
-    opacity: 1;
     transform: scale(1.09);
   }
   78% {
-    opacity: 1;
     transform: scale(0.985);
   }
   100% {
-    opacity: 1;
     transform: scale(1);
+  }
+}
+
+@keyframes transitionPopFade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
   }
 }
 
