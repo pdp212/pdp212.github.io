@@ -2416,8 +2416,7 @@ body:has(#page-work.active) {
 }
 
 .cinema-fullscreen-overlay.credits-open .cinema-fullscreen-embed {
-  visibility: hidden;
-  pointer-events: none;
+  display: none;
 }
 
 .cinema-fullscreen-video {
