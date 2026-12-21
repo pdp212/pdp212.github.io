@@ -47,9 +47,9 @@
 (function () {
   'use strict';
 
-  var R2_TRANSITION_BASE = 'https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/transitions/';
+  var R2_TRANSITION_BASE = 'https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/transitions/v2/';
 
-  // Configurable Transition Timing Model ("STATIC HOLD HANDOFF" - Strategy B)
+  // Configurable Transition Timing Model ("POP-IN + CROSS-DISSOLVE HANDOFF")
   var TRANSITION_CONFIG = {
     'intro': {
       src: R2_TRANSITION_BASE + 'intro.mp4',
@@ -57,36 +57,41 @@
     },
     'home-to-work': {
       src: R2_TRANSITION_BASE + 'home-to-work.mp4',
-      holdDuration: 0.35
+      holdDuration: 0.18
     },
     'work-to-profile': {
       src: R2_TRANSITION_BASE + 'work-to-profile.mp4',
-      holdDuration: 0.35
+      holdDuration: 0.18
     },
     'profile-to-contact': {
       src: R2_TRANSITION_BASE + 'profile-to-contact.mp4',
-      holdDuration: 0.35
+      holdDuration: 0.18
     },
     'contact-to-home': {
       src: R2_TRANSITION_BASE + 'contact-to-home.mp4',
-      holdDuration: 0.35
+      holdDuration: 0.18
     }
   };
 
   // Real R2 MP4 video transitions enabled by default (gracefully falls back to CSS shutter)
   var VIDEO_TRANSITIONS_ENABLED = window.__ENABLE_VIDEO_TRANSITIONS !== false;
-  var PLAYBACK_RATE = 1.5; // 3.0s clip -> crisp ~2.0s transition
+  var PLAYBACK_RATE = 1.15; // 1.30s v2 clip -> crisp ~1.13s playback
+  var OUTRO_FADE_MS = 520;
+  var REVEAL_CLASS_MS = 600;
   var blobUrlCache = {};
   var preloadStarted = false;
 
   var overlayEl = null;
   var videoEl = null;
   var isTransitioning = false;
+  var isLeaving = false;
   var currentTransitionName = null;
   var hasSwitched = false;
   var animFrameId = null;
   var fallbackTimer = null;
   var watchdogTimer = null;
+  var leavingTimer = null;
+  var entranceTimer = null;
   var hasIntroPlayed = false;
 
   function getElements() {
@@ -126,7 +131,7 @@
       resolvedKey: fallbackKey,
       config: TRANSITION_CONFIG[fallbackKey] || {
         src: R2_TRANSITION_BASE + fallbackKey + '.mp4',
-        holdDuration: 0.35
+        holdDuration: 0.18
       }
     };
   }
@@ -178,13 +183,12 @@
   }
 
   /**
-   * Hide the video transition overlay cleanly and immediately at video.ended
-   * (No crossfade, no fading out before video.ended, no black gap)
+   * Hide the video transition overlay and reset all animation state classes
    */
   function hideOverlay(callback) {
     var els = getElements();
     if (els.overlay) {
-      els.overlay.classList.remove('active');
+      els.overlay.classList.remove('active', 'entering', 'leaving');
       els.overlay.setAttribute('aria-hidden', 'true');
     }
     if (els.video) {
@@ -204,6 +208,11 @@
       clearTimeout(watchdogTimer);
       watchdogTimer = null;
     }
+    if (leavingTimer) {
+      clearTimeout(leavingTimer);
+      leavingTimer = null;
+    }
+    isLeaving = false;
     if (typeof callback === 'function') {
       callback();
     }
@@ -323,6 +332,7 @@
     }
 
     isTransitioning = true;
+    isLeaving = false;
     hasSwitched = false;
 
     var config = routeInfo.config;
@@ -336,10 +346,19 @@
     var video = els.video;
     var overlay = els.overlay;
     var hasHandledError = false;
+    var popInTriggered = false;
     var mediaSrc = blobUrlCache[routeInfo.resolvedKey] || config.src;
 
+    overlay.classList.remove('entering', 'leaving');
     overlay.classList.add('active');
     overlay.setAttribute('aria-hidden', 'false');
+
+    function triggerPopIn() {
+      if (popInTriggered || !isTransitioning || isLeaving) return;
+      popInTriggered = true;
+      void overlay.offsetWidth;
+      overlay.classList.add('entering');
+    }
 
     function applyPlaybackRate() {
       try {
@@ -349,12 +368,17 @@
       } catch (e) {}
     }
 
+    function handlePlaying() {
+      applyPlaybackRate();
+      triggerPopIn();
+    }
+
     function cleanupListeners() {
       video.removeEventListener('timeupdate', checkProgress);
       video.removeEventListener('ended', handleVideoEnd);
       video.removeEventListener('error', handleVideoError);
       video.removeEventListener('loadedmetadata', applyPlaybackRate);
-      video.removeEventListener('playing', applyPlaybackRate);
+      video.removeEventListener('playing', handlePlaying);
       if (animFrameId) {
         cancelAnimationFrame(animFrameId);
         animFrameId = null;
@@ -370,7 +394,7 @@
     }
 
     /**
-     * Switch target page and trigger entrance choreography BEHIND the static hold frame
+     * Switch target page and reveal it smoothly as the video overlay cross-dissolves out
      */
     function switchPageNow() {
       if (hasSwitched) return;
@@ -384,23 +408,67 @@
       // 2. Reset scroll to top
       window.scrollTo(0, 0);
 
-      // 3. Trigger target page entrance choreography behind static frame
-      if (window.PageTransitions && typeof window.PageTransitions.runEntrance === 'function') {
-        window.PageTransitions.runEntrance(toPage);
+      // 3. Gentle opacity-only reveal on destination view (no transform so fixed children stay anchored)
+      var targetEl = document.getElementById('page-' + toPage);
+      if (targetEl) {
+        targetEl.classList.remove('page-reveal-in');
+        void targetEl.offsetWidth;
+        targetEl.classList.add('page-reveal-in');
+        setTimeout(function () {
+          targetEl.classList.remove('page-reveal-in');
+        }, REVEAL_CLASS_MS);
       }
+
+      // 4. Stagger target page entrance choreography slightly so it unfolds during the dissolve
+      if (entranceTimer) {
+        clearTimeout(entranceTimer);
+      }
+      entranceTimer = setTimeout(function () {
+        entranceTimer = null;
+        if (window.PageTransitions && typeof window.PageTransitions.runEntrance === 'function') {
+          window.PageTransitions.runEntrance(toPage);
+        }
+      }, 40);
     }
 
     function getSwitchTime() {
       var duration = video.duration || 0;
-      var hold = typeof config.holdDuration === 'number' ? config.holdDuration : 0.30;
+      var hold = typeof config.holdDuration === 'number' ? config.holdDuration : 0.18;
       return Math.max(0, duration - hold);
     }
 
+    function startOutro() {
+      if (isLeaving) return;
+      isLeaving = true;
+      cleanupListeners();
+
+      if (!overlay.classList.contains('entering')) {
+        overlay.classList.add('entering');
+      }
+
+      switchPageNow();
+
+      void overlay.offsetWidth;
+      overlay.classList.add('leaving');
+
+      leavingTimer = setTimeout(function () {
+        leavingTimer = null;
+        hideOverlay(function () {
+          isTransitioning = false;
+          isLeaving = false;
+          currentTransitionName = null;
+          if (typeof onDone === 'function') {
+            onDone();
+          }
+        });
+      }, OUTRO_FADE_MS);
+    }
+
     function checkProgress() {
-      if (!hasSwitched && video.duration > 0) {
+      if (!isLeaving && video.duration > 0) {
         var switchTime = getSwitchTime();
         if (video.currentTime >= switchTime) {
-          switchPageNow();
+          startOutro();
         }
       }
     }
@@ -408,34 +476,23 @@
     // High precision frame tracking via requestAnimationFrame
     function trackFrames() {
       checkProgress();
-      if (!video.paused && !video.ended) {
+      if (!isLeaving && !video.paused && !video.ended) {
         animFrameId = requestAnimationFrame(trackFrames);
       }
     }
 
-    /**
-     * At video.ended:
-     *   - Hide transition video (instant cut, no fade/crossfade)
-     *   - Release transition lock
-     *   - Target page remains visible and interactive
-     */
     function handleVideoEnd() {
-      cleanupListeners();
-      switchPageNow(); // Ensure target page was activated
-
-      hideOverlay(function () {
-        isTransitioning = false;
-        currentTransitionName = null;
-        if (typeof onDone === 'function') {
-          onDone();
-        }
-      });
+      startOutro();
     }
 
     function handleVideoError() {
-      if (hasHandledError) return;
+      if (hasHandledError || isLeaving) return;
       hasHandledError = true;
       cleanupListeners();
+      if (entranceTimer) {
+        clearTimeout(entranceTimer);
+        entranceTimer = null;
+      }
       executeFallback(config.src, fromPage, toPage, onSwitchState, onDone);
     }
 
@@ -443,7 +500,7 @@
     video.addEventListener('ended', handleVideoEnd);
     video.addEventListener('error', handleVideoError);
     video.addEventListener('loadedmetadata', applyPlaybackRate);
-    video.addEventListener('playing', applyPlaybackRate);
+    video.addEventListener('playing', handlePlaying);
 
     // Fallback timeout: if stream cannot buffer in time, fall back to CSS shutter
     fallbackTimer = setTimeout(function () {
@@ -454,10 +511,10 @@
 
     // Safety watchdog: never allow a stalled video to lock navigation forever
     watchdogTimer = setTimeout(function () {
-      if (isTransitioning) {
-        handleVideoEnd();
+      if (isTransitioning && !isLeaving) {
+        startOutro();
       }
-    }, 4200);
+    }, 4000);
 
     video.src = mediaSrc;
     video.currentTime = 0;
@@ -473,6 +530,9 @@
     if (playPromise !== undefined) {
       playPromise.then(function () {
         applyPlaybackRate();
+        if (video.readyState >= 2) {
+          triggerPopIn();
+        }
         animFrameId = requestAnimationFrame(trackFrames);
       }).catch(function () {
         handleVideoError();

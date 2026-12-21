@@ -1076,16 +1076,28 @@ a.contact-value:hover { color: var(--accent); }
   width: 100vw;
   height: 100vh;
   z-index: 960;
-  background: #000000;
+  background: rgba(0, 0, 0, 0);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
   overflow: hidden;
+  will-change: opacity, background-color;
+  transition: background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page-transition-video.active {
   opacity: 1;
   visibility: visible;
+}
+
+.page-transition-video.active.entering {
+  background: #000000;
+}
+
+.page-transition-video.active.leaving {
+  opacity: 0;
+  background: #000000;
+  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page-transition-video-element {
@@ -1096,6 +1108,44 @@ a.contact-value:hover { color: var(--accent); }
   object-fit: cover;
   background: #000000;
   pointer-events: none;
+  opacity: 0;
+  transform: scale(0.74);
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.page-transition-video.entering .page-transition-video-element {
+  animation: transitionPopIn 0.34s cubic-bezier(0.22, 1.38, 0.36, 1) forwards;
+}
+
+.page-transition-video.leaving .page-transition-video-element {
+  animation: transitionPopOut 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes transitionPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.74);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.045);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes transitionPopOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.045);
+  }
 }
 
 /* ── Global Cinematic Shutter Overlay ── */
@@ -1161,6 +1211,15 @@ a.contact-value:hover { color: var(--accent); }
 .page-view.page-exit {
   animation: pageViewExit 0.12s cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
+}
+
+.page-view.page-reveal-in {
+  animation: pageViewRevealIn 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pageViewRevealIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes pageViewExit {
