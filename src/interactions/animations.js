@@ -25,7 +25,7 @@
     if (!sloganEl) return;
 
     var p = (window.PORTFOLIO_DATA && window.PORTFOLIO_DATA.profile) || {};
-    var text = p.slogan || sloganEl.dataset.sloganText || sloganEl.textContent || '';
+    var text = sloganEl.dataset.sloganText || p.slogan || sloganEl.textContent || '';
     if (!text) return;
 
     // Respect reduced motion

@@ -70,7 +70,7 @@
       'contact.headlineEm': 'something',
       'contact.headline3': 'extraordinary.',
       'contact.availability': '● CURRENTLY OPEN FOR PRODUCTION & FREELANCE',
-      'contact.subtext': 'Available for commercial cinematography, post-production supervision, documentary editing, and motion design worldwide.',
+      'contact.subtext': 'Available for event videography, commercial video editing, color grading, and motion design projects.',
       'contact.cta': 'Send Project Inquiry ↗',
       'contact.copyEmail': 'Copy Email',
       'contact.copied': 'Copied',
@@ -237,7 +237,15 @@
     });
   }
 
-  function rerenderViews() {
+  function rerenderViews(options) {
+    var preserveView = !!(options && options.preserveView);
+    var savedScroll = window.scrollY;
+    var activeView = document.querySelector('.page-view.active');
+
+    if (preserveView && activeView) {
+      activeView.classList.remove('enter-home', 'enter-profile', 'enter-contact');
+    }
+
     updateStaticChrome();
     if (typeof renderMeta === 'function') renderMeta();
     if (typeof renderHomePage === 'function') renderHomePage();
@@ -254,6 +262,7 @@
     if (activeProfile && activeProfile.classList.contains('active')) {
       activeProfile.querySelectorAll('.skill-fill').forEach(function (fill) {
         var lvl = fill.style.getPropertyValue('--fill');
+        fill.classList.add('animated');
         if (lvl) fill.style.width = lvl;
       });
     }
@@ -261,6 +270,14 @@
     document.querySelectorAll('.page-view.active .fade-in').forEach(function (node) {
       node.classList.add('visible');
     });
+
+    if (preserveView) {
+      try {
+        window.scrollTo({ top: savedScroll, behavior: 'instant' });
+      } catch (e) {
+        window.scrollTo(0, savedScroll);
+      }
+    }
   }
 
   function setLang(lang) {
@@ -270,7 +287,7 @@
     try {
       localStorage.setItem(STORAGE_KEY, currentLang);
     } catch (e) {}
-    rerenderViews();
+    rerenderViews({ preserveView: true });
     notify();
   }
 

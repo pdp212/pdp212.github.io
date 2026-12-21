@@ -380,6 +380,9 @@
     fsDrawer.hidden = !open;
     fsInfoBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
     fsInfoBtn.classList.toggle('is-active', open);
+    if (fsOverlay) {
+      fsOverlay.classList.toggle('credits-open', !!open);
+    }
   }
 
   function renderCreditsDrawer(item) {
@@ -447,12 +450,24 @@
 
     fsDrawer.innerHTML = ''
       + '<div class="credits-header">'
-      +   '<span class="credits-tag">' + esc(item.tag || 'WORK') + '</span>'
-      +   '<h3 class="credits-title">' + esc(item.name || '') + '</h3>'
+      +   '<div class="credits-header-text">'
+      +     '<span class="credits-tag">' + esc(item.tag || 'WORK') + '</span>'
+      +     '<h3 class="credits-title">' + esc(item.name || '') + '</h3>'
+      +   '</div>'
+      +   '<button type="button" class="credits-close-btn" id="cinemaCreditsCloseBtn" aria-label="Close credits">×</button>'
       + '</div>'
       + '<dl class="credits-list">' + rowsHtml + '</dl>'
       + btsHtml
       + linksHtml;
+
+    var closeCreditsBtn = el('cinemaCreditsCloseBtn');
+    if (closeCreditsBtn) {
+      closeCreditsBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setCreditsDrawerOpen(false);
+        if (fsInfoBtn) fsInfoBtn.focus();
+      });
+    }
   }
 
   function mountYouTubeEmbed(item, activeVideoId) {

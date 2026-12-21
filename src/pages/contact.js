@@ -54,7 +54,7 @@ function renderContactPage() {
     +     '<div class="contact-headline fade-in" data-delay="0">'
     +       '<h3 class="contact-big">' + esc((viC && viC.headlineLine1) || tr('contact.headline1', "Let's create")) + '<br/><em>' + esc((viC && viC.headlineEm) || tr('contact.headlineEm', 'something')) + '</em><br/>' + esc((viC && viC.headlineLine3) || tr('contact.headline3', 'extraordinary.')) + '</h3>'
     +       '<div class="contact-availability-badge">' + esc((viC && viC.availability) || tr('contact.availability', '● CURRENTLY OPEN FOR PRODUCTION & FREELANCE')) + '</div>'
-    +       '<p class="contact-subtext">' + esc((viC && viC.subtext) || tr('contact.subtext', 'Available for commercial cinematography, post-production supervision, documentary editing, and motion design worldwide.')) + '</p>'
+    +       '<p class="contact-subtext">' + esc((viC && viC.subtext) || tr('contact.subtext', 'Available for event videography, commercial video editing, color grading, and motion design projects.')) + '</p>'
     +       '<div class="contact-action-box">'
     +         '<a href="' + safeInquiryHref + '" class="btn-accent contact-cta-btn">' + esc((viC && viC.ctaLabel) || tr('contact.cta', 'Send Project Inquiry ↗')) + '</a>'
     +         '<button type="button" class="btn-outline contact-copy-btn" id="copyEmailBtn">' + esc((viC && viC.copyLabel) || tr('contact.copyEmail', 'Copy Email')) + '</button>'
@@ -70,7 +70,9 @@ function renderContactPage() {
     +       '</div>'
     +       '<div class="contact-divider" aria-hidden="true"></div>'
     +       '<div class="contact-row">'
-    +         '<span class="contact-label">' + esc(tr('contact.labelHotline', 'Hotline')) + '</span>'
+    +         '<span class="contact-label">'
+    +           '<svg class="contact-icon contact-icon-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" focusable="false" style="vertical-align:middle;margin-right:12px;opacity:0.85;"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>'
+    +           esc(tr('contact.labelHotline', 'Hotline')) + '</span>'
     +         '<a href="' + safePhoneHref + '" class="contact-value" id="contactPhone">' + safePhoneDisplay + '</a>'
     +       '</div>'
     +       '<div class="contact-divider" aria-hidden="true"></div>'
@@ -103,12 +105,23 @@ function renderContactPage() {
   var copyStatus = el('copyEmailStatus');
   if (copyBtn && copyStatus) {
     var statusTimer = null;
+    var btnResetTimer = null;
+    var origLabel = copyBtn.textContent;
     copyBtn.addEventListener('click', function () {
       var emailStr = c.email || '';
       function showStatus(ok) {
         copyStatus.textContent = ok
           ? ((viC && viC.copiedPrefix) || tr('contact.copied', 'Copied')) + ' ' + emailStr + (isVi ? '' : ' ' + tr('contact.toClipboard', 'to clipboard.'))
           : 'Email: ' + emailStr;
+        if (ok) {
+          copyBtn.classList.add('is-copied');
+          copyBtn.textContent = isVi ? 'Đã sao chép ✓' : 'Copied ✓';
+          clearTimeout(btnResetTimer);
+          btnResetTimer = setTimeout(function () {
+            copyBtn.classList.remove('is-copied');
+            copyBtn.textContent = origLabel;
+          }, 2500);
+        }
         clearTimeout(statusTimer);
         statusTimer = setTimeout(function () {
           copyStatus.textContent = '';

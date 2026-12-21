@@ -152,7 +152,7 @@ function renderProfilePage() {
     +         '<span class="code-dot red"    aria-hidden="true"></span>'
     +         '<span class="code-dot yellow" aria-hidden="true"></span>'
     +         '<span class="code-dot green"  aria-hidden="true"></span>'
-    +         '<span class="code-filename">enzyme_action.py — Manim Scene</span>'
+    +         '<span class="code-filename">cinematic_title.py — Manim Scene</span>'
     +       '</div>'
     +       '<pre class="code-body"><code><span class="code-kw">from</span> manim <span class="code-kw">import</span> *'
     + '\n\n<span class="code-kw">class</span> <span class="code-fn">CinematicTitle</span>(Scene):'
