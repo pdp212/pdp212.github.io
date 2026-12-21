@@ -126,8 +126,229 @@
     el('soc_github').value = soc.github || '';
 
     renderSkillBarsEditor();
+    renderUploadedVideosEditor();
     renderR2ProjectsEditor();
     renderExternalProjectsEditor();
+  }
+
+  var CHUNK_SIZE = 8 * 1024 * 1024; // 8 MB per multipart chunk
+
+  async function uploadVideoToR2(file, onProgress) {
+    var contentType = file.type || 'video/mp4';
+    if (file.size <= CHUNK_SIZE) {
+      if (onProgress) onProgress(5, 'Đang tải video lên Cloudflare R2...');
+      var singleRes = await fetch('/api/cms/video/single', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': contentType,
+          'X-File-Name': file.name || 'video.mp4',
+        },
+        body: file,
+      });
+      var singleJson = await singleRes.json();
+      if (!singleRes.ok || !singleJson.ok) {
+        throw new Error(singleJson.error || 'Tải video thất bại');
+      }
+      if (onProgress) onProgress(100, 'Tải video hoàn tất!');
+      return singleJson;
+    }
+
+    var startRes = await fetch('/api/cms/video/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        filename: file.name || 'video.mp4',
+        contentType: contentType,
+        size: file.size,
+      }),
+    });
+    var startJson = await startRes.json();
+    if (!startRes.ok || !startJson.ok) {
+      throw new Error(startJson.error || 'Không khởi tạo được tải nhiều phần');
+    }
+
+    var key = startJson.key;
+    var uploadId = startJson.uploadId;
+    var totalParts = Math.ceil(file.size / CHUNK_SIZE);
+    var parts = [];
+
+    try {
+      for (var p = 0; p < totalParts; p++) {
+        var start = p * CHUNK_SIZE;
+        var end = Math.min(start + CHUNK_SIZE, file.size);
+        var chunk = file.slice(start, end);
+        var partNumber = p + 1;
+        var pct = Math.round((p / totalParts) * 95);
+        if (onProgress) {
+          onProgress(pct, 'Đang tải phần ' + partNumber + '/' + totalParts + ' (' + pct + '%)...');
+        }
+        var partUrl = '/api/cms/video/part?key=' + encodeURIComponent(key)
+          + '&uploadId=' + encodeURIComponent(uploadId)
+          + '&partNumber=' + partNumber;
+        var partRes = await fetch(partUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: chunk,
+        });
+        var partJson = await partRes.json();
+        if (!partRes.ok || !partJson.ok) {
+          throw new Error(partJson.error || ('Lỗi tải phần ' + partNumber));
+        }
+        parts.push({ partNumber: partJson.partNumber, etag: partJson.etag });
+      }
+
+      if (onProgress) onProgress(97, 'Đang ghép video trên Cloudflare R2...');
+      var compRes = await fetch('/api/cms/video/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: key, uploadId: uploadId, parts: parts }),
+      });
+      var compJson = await compRes.json();
+      if (!compRes.ok || !compJson.ok) {
+        throw new Error(compJson.error || 'Không hoàn tất được tải video');
+      }
+      if (onProgress) onProgress(100, 'Tải video hoàn tất!');
+      return compJson;
+    } catch (err) {
+      fetch('/api/cms/video/abort', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: key, uploadId: uploadId }),
+      }).catch(function () {});
+      throw err;
+    }
+  }
+
+  function renderUploadedVideosEditor() {
+    var wrap = el('uploadedVideosList');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    state.content.projects = state.content.projects || { uploadedVideos: [], r2Meta: {}, externalProjects: [] };
+    var list = Array.isArray(state.content.projects.uploadedVideos) ? state.content.projects.uploadedVideos : [];
+
+    if (list.length === 0) {
+      wrap.innerHTML = '<p class="muted">Chưa có dự án video nào được tải trực tiếp. Bấm <strong>"+ Tải lên dự án Video mới"</strong> ở góc phải để thêm video MP4 / WebM.</p>';
+      return;
+    }
+
+    list.forEach(function (item, idx) {
+      var cats = Array.isArray(item.categories) ? item.categories : ['production', 'post-production'];
+      var videoUrl = item.url || '';
+      var card = document.createElement('div');
+      card.className = 'project-card';
+      card.dataset.upIdx = String(idx);
+      card.innerHTML = ''
+        + '<div class="project-card-head">'
+        +   '<span class="project-key" data-up-title>' + (idx + 1) + '. ' + escAttr(item.name || 'Dự án Video mới') + '</span>'
+        +   '<div style="display:flex;gap:6px;">'
+        +     (idx > 0 ? '<button type="button" class="btn btn-ghost btn-sm" data-up-move-up="' + idx + '">↑</button>' : '')
+        +     (idx < list.length - 1 ? '<button type="button" class="btn btn-ghost btn-sm" data-up-move-down="' + idx + '">↓</button>' : '')
+        +     '<button type="button" class="btn btn-danger btn-sm" data-up-delete="' + idx + '">Xóa</button>'
+        +   '</div>'
+        + '</div>'
+        + '<div class="upload-row" style="margin-bottom:10px;">'
+        +   '<label class="btn btn-primary btn-sm" style="cursor:pointer;">Chọn file video (MP4 / WebM / MOV)<input type="file" accept="video/mp4,video/webm,video/quicktime" hidden data-up-file="' + idx + '" /></label>'
+        +   '<span class="muted" data-up-file-label>' + (videoUrl ? 'Đã gắn video R2' : 'Chưa chọn video') + '</span>'
+        + '</div>'
+        + '<div class="upload-progress-wrap" data-up-progress-wrap hidden>'
+        +   '<div class="upload-progress-bar"><div class="upload-progress-fill" data-up-progress-fill></div></div>'
+        +   '<p class="upload-progress-text" data-up-progress-text></p>'
+        + '</div>'
+        + (videoUrl ? '<div style="margin:10px 0;"><video class="video-preview" src="' + escAttr(videoUrl) + '" muted playsinline controls preload="metadata"></video></div>' : '')
+        + '<div class="chip-checks">'
+        +   '<label><input type="checkbox" data-up-cat="production" ' + (cats.indexOf('production') !== -1 ? 'checked' : '') + '/> Sản xuất (PRO)</label>'
+        +   '<label><input type="checkbox" data-up-cat="post-production" ' + (cats.indexOf('post-production') !== -1 ? 'checked' : '') + '/> Hậu kỳ (POST)</label>'
+        +   '<label><input type="checkbox" data-up-hidden ' + (item.hidden === true ? 'checked' : '') + '/> Ẩn khỏi web</label>'
+        + '</div>'
+        + '<div class="grid-2">'
+        +   '<label class="field"><span>Tên dự án</span><input type="text" data-up-field="name" value="' + escAttr(item.name || '') + '"/></label>'
+        +   '<label class="field"><span>Tag ngắn (EVENT, SHORT, RECAP...)</span><input type="text" data-up-field="tag" value="' + escAttr(item.tag || 'EVENT') + '"/></label>'
+        +   '<label class="field"><span>Video URL (tự điền khi tải lên)</span><input type="text" data-up-field="url" value="' + escAttr(videoUrl) + '"/></label>'
+        +   '<label class="field"><span>Thiết bị (Camera &amp; Rig)</span><input type="text" data-up-field="gear" value="' + escAttr(item.gear || '') + '"/></label>'
+        +   '<label class="field"><span>Vai trò (EN)</span><input type="text" data-up-field="role" value="' + escAttr(item.role || '') + '"/></label>'
+        +   '<label class="field"><span>Vai trò (VI)</span><input type="text" data-up-field="role_vi" value="' + escAttr(item.role_vi || '') + '"/></label>'
+        +   '<label class="field"><span>Khách hàng (Client)</span><input type="text" data-up-field="client" value="' + escAttr(item.client || '') + '"/></label>'
+        +   '<label class="field"><span>Đối tác / Studio</span><input type="text" data-up-field="partner" value="' + escAttr(item.partner || '') + '"/></label>'
+        +   '<label class="field"><span>Thời gian (EN)</span><input type="text" data-up-field="date" value="' + escAttr(item.date || '') + '"/></label>'
+        +   '<label class="field"><span>Thời gian (VI)</span><input type="text" data-up-field="date_vi" value="' + escAttr(item.date_vi || '') + '"/></label>'
+        +   '<label class="field"><span>Bàn giao (EN)</span><input type="text" data-up-field="deliverables" value="' + escAttr(item.deliverables || '') + '"/></label>'
+        +   '<label class="field"><span>Bàn giao (VI)</span><input type="text" data-up-field="deliverables_vi" value="' + escAttr(item.deliverables_vi || '') + '"/></label>'
+        +   '<label class="field"><span>Màu / Quy trình (EN)</span><input type="text" data-up-field="colorWorkflow" value="' + escAttr(item.colorWorkflow || '') + '"/></label>'
+        +   '<label class="field"><span>Màu / Quy trình (VI)</span><input type="text" data-up-field="colorWorkflow_vi" value="' + escAttr(item.colorWorkflow_vi || '') + '"/></label>'
+        + '</div>';
+      wrap.appendChild(card);
+
+      var nameInp = card.querySelector('[data-up-field="name"]');
+      var titleEl = card.querySelector('[data-up-title]');
+      if (nameInp && titleEl) {
+        nameInp.addEventListener('input', function () {
+          titleEl.textContent = (idx + 1) + '. ' + (nameInp.value.trim() || 'Dự án Video mới');
+        });
+      }
+    });
+
+    wrap.querySelectorAll('[data-up-delete]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        collectFormIntoState();
+        var i = parseInt(btn.getAttribute('data-up-delete'), 10);
+        if (!window.confirm('Xóa dự án video này khỏi danh sách?')) return;
+        state.content.projects.uploadedVideos.splice(i, 1);
+        renderUploadedVideosEditor();
+      });
+    });
+
+    wrap.querySelectorAll('[data-up-move-up]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        collectFormIntoState();
+        var i = parseInt(btn.getAttribute('data-up-move-up'), 10);
+        var arr = state.content.projects.uploadedVideos;
+        var tmp = arr[i - 1]; arr[i - 1] = arr[i]; arr[i] = tmp;
+        renderUploadedVideosEditor();
+      });
+    });
+
+    wrap.querySelectorAll('[data-up-move-down]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        collectFormIntoState();
+        var i = parseInt(btn.getAttribute('data-up-move-down'), 10);
+        var arr = state.content.projects.uploadedVideos;
+        var tmp = arr[i + 1]; arr[i + 1] = arr[i]; arr[i] = tmp;
+        renderUploadedVideosEditor();
+      });
+    });
+
+    wrap.querySelectorAll('[data-up-file]').forEach(function (input) {
+      input.addEventListener('change', async function () {
+        var file = input.files && input.files[0];
+        if (!file) return;
+        var i = parseInt(input.getAttribute('data-up-file'), 10);
+        var card = input.closest('.project-card');
+        var pWrap = card.querySelector('[data-up-progress-wrap]');
+        var pFill = card.querySelector('[data-up-progress-fill]');
+        var pText = card.querySelector('[data-up-progress-text]');
+        var fileLabel = card.querySelector('[data-up-file-label]');
+        if (pWrap) pWrap.hidden = false;
+        if (fileLabel) fileLabel.textContent = file.name + ' (' + (file.size / (1024 * 1024)).toFixed(1) + ' MB)';
+        try {
+          var uploaded = await uploadVideoToR2(file, function (pct, msg) {
+            if (pFill) pFill.style.width = pct + '%';
+            if (pText) pText.textContent = msg;
+          });
+          collectFormIntoState();
+          var target = state.content.projects.uploadedVideos[i];
+          target.url = uploaded.url;
+          target.key = uploaded.key;
+          if (!target.name || target.name === 'Dự án Video mới') {
+            target.name = file.name.replace(/\.[^.]+$/, '');
+          }
+          renderUploadedVideosEditor();
+          showStatus('Đã tải video lên Cloudflare R2! Bấm "Lưu & Cập nhật web" để hiển thị ngay trên alopdp.com.', false);
+        } catch (err) {
+          if (pText) pText.textContent = 'Lỗi: ' + err.message;
+          showStatus('Lỗi tải video: ' + err.message, true);
+        }
+      });
+    });
   }
 
   function renderSkillBarsEditor() {
@@ -167,18 +388,23 @@
       var key = entry.key;
       var meta = r2Meta[key] || {};
       var cats = Array.isArray(meta.categories) ? meta.categories : ['post-production'];
+      var displayName = meta.name || entry.name || key;
+      var displayTag = meta.tag || entry.tag || '';
       var card = document.createElement('div');
       card.className = 'project-card';
       card.dataset.r2Key = key;
       card.innerHTML = ''
         + '<div class="project-card-head">'
-        +   '<span class="project-key">' + escAttr(entry.name || key) + ' <small style="color:var(--muted);font-weight:400;">(' + escAttr(key) + ')</small></span>'
+        +   '<span class="project-key"><span data-r2-title>' + escAttr(displayName) + '</span> <small style="color:var(--muted);font-weight:400;">(' + escAttr(key) + ')</small></span>'
         + '</div>'
         + '<div class="chip-checks">'
         +   '<label><input type="checkbox" data-r2-cat="production" ' + (cats.indexOf('production') !== -1 ? 'checked' : '') + '/> Sản xuất (PRO)</label>'
         +   '<label><input type="checkbox" data-r2-cat="post-production" ' + (cats.indexOf('post-production') !== -1 ? 'checked' : '') + '/> Hậu kỳ (POST)</label>'
+        +   '<label><input type="checkbox" data-r2-hidden ' + (meta.hidden === true ? 'checked' : '') + '/> Ẩn khỏi web</label>'
         + '</div>'
         + '<div class="grid-2">'
+        +   '<label class="field"><span>Tên dự án</span><input type="text" data-r2-field="name" value="' + escAttr(displayName) + '"/></label>'
+        +   '<label class="field"><span>Tag ngắn (EVENT, RECAP, WED...)</span><input type="text" data-r2-field="tag" value="' + escAttr(displayTag) + '"/></label>'
         +   '<label class="field"><span>Vai trò (EN)</span><input type="text" data-r2-field="role" value="' + escAttr(meta.role) + '"/></label>'
         +   '<label class="field"><span>Vai trò (VI)</span><input type="text" data-r2-field="role_vi" value="' + escAttr(meta.role_vi) + '"/></label>'
         +   '<label class="field"><span>Khách hàng (Client)</span><input type="text" data-r2-field="client" value="' + escAttr(meta.client) + '"/></label>'
@@ -192,6 +418,14 @@
         +   '<label class="field"><span>Màu / Quy trình (VI)</span><input type="text" data-r2-field="colorWorkflow_vi" value="' + escAttr(meta.colorWorkflow_vi) + '"/></label>'
         + '</div>';
       wrap.appendChild(card);
+
+      var nameInp = card.querySelector('[data-r2-field="name"]');
+      var titleSpan = card.querySelector('[data-r2-title]');
+      if (nameInp && titleSpan) {
+        nameInp.addEventListener('input', function () {
+          titleSpan.textContent = nameInp.value.trim() || key;
+        });
+      }
     });
   }
 
@@ -352,8 +586,31 @@
     c.contact.socials.instagram = el('soc_instagram').value.trim();
     c.contact.socials.github = el('soc_github').value.trim();
 
-    c.projects = c.projects || { r2Meta: {}, externalProjects: [] };
+    c.projects = c.projects || { uploadedVideos: [], r2Meta: {}, externalProjects: [] };
     c.projects.r2Meta = c.projects.r2Meta || {};
+    c.projects.uploadedVideos = Array.isArray(c.projects.uploadedVideos) ? c.projects.uploadedVideos : [];
+
+    var nextUp = [];
+    document.querySelectorAll('#uploadedVideosList .project-card').forEach(function (card) {
+      var i = parseInt(card.dataset.upIdx, 10);
+      var existing = clone(c.projects.uploadedVideos[i] || {});
+      var cats = [];
+      card.querySelectorAll('[data-up-cat]').forEach(function (cb) {
+        if (cb.checked) cats.push(cb.getAttribute('data-up-cat'));
+      });
+      existing.categories = cats.length ? cats : ['production'];
+      existing.mediaType = 'video';
+      var hiddenCb = card.querySelector('[data-up-hidden]');
+      existing.hidden = !!(hiddenCb && hiddenCb.checked);
+      card.querySelectorAll('[data-up-field]').forEach(function (inp) {
+        var f = inp.getAttribute('data-up-field');
+        existing[f] = inp.value.trim() || null;
+      });
+      if (!existing.id) existing.id = 'up-' + Date.now() + '-' + i;
+      if (!existing.key) existing.key = existing.id;
+      nextUp.push(existing);
+    });
+    c.projects.uploadedVideos = nextUp;
 
     document.querySelectorAll('#r2ProjectsList .project-card').forEach(function (card) {
       var key = card.dataset.r2Key;
@@ -363,6 +620,8 @@
         if (cb.checked) cats.push(cb.getAttribute('data-r2-cat'));
       });
       meta.categories = cats.length ? cats : ['production'];
+      var hiddenCb = card.querySelector('[data-r2-hidden]');
+      meta.hidden = !!(hiddenCb && hiddenCb.checked);
       card.querySelectorAll('[data-r2-field]').forEach(function (inp) {
         var f = inp.getAttribute('data-r2-field');
         meta[f] = inp.value.trim() || null;
@@ -482,6 +741,36 @@
     } catch (e) {}
 
     populateForm();
+
+    var addUpBtn = el('addUploadedVideoBtn');
+    if (addUpBtn) {
+      addUpBtn.addEventListener('click', function () {
+        collectFormIntoState();
+        state.content.projects.uploadedVideos = Array.isArray(state.content.projects.uploadedVideos) ? state.content.projects.uploadedVideos : [];
+        state.content.projects.uploadedVideos.unshift({
+          id: 'up-' + Date.now(),
+          key: 'up-' + Date.now(),
+          mediaType: 'video',
+          url: '',
+          tag: 'EVENT',
+          name: 'Dự án Video mới',
+          categories: ['production', 'post-production'],
+          hidden: false,
+          role: 'Event Videographer & Video Editor',
+          role_vi: 'Quay phim & Dựng phim sự kiện',
+          client: '',
+          partner: '',
+          date: '2026',
+          date_vi: '2026',
+          deliverables: '',
+          deliverables_vi: '',
+          gear: '',
+          colorWorkflow: '',
+          colorWorkflow_vi: '',
+        });
+        renderUploadedVideosEditor();
+      });
+    }
 
     el('addExternalProjectBtn').addEventListener('click', function () {
       collectFormIntoState();

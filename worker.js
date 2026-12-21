@@ -11,12 +11,38 @@ const CMS_KEY = 'site_content_v1';
 const SESSION_COOKIE = 'cms_session';
 const STATE_COOKIE = 'oauth_state';
 const SESSION_TTL_SEC = 60 * 60 * 24 * 7; // 7 days
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB (images)
+const MAX_SINGLE_VIDEO_BYTES = 12 * 1024 * 1024; // 12 MB single PUT limit
+const MAX_VIDEO_BYTES = 500 * 1024 * 1024; // 500 MB multipart limit
 const ALLOWED_MIME = new Map([
   ['image/webp', 'webp'],
   ['image/jpeg', 'jpg'],
   ['image/png', 'png'],
 ]);
+const ALLOWED_VIDEO_MIME = new Map([
+  ['video/mp4', 'mp4'],
+  ['video/webm', 'webm'],
+  ['video/quicktime', 'mov'],
+]);
+
+function safeVideoSlug(filename) {
+  const base = String(filename || 'video')
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  return base || 'video';
+}
+
+function isValidVideoKey(key) {
+  return typeof key === 'string' && key.startsWith('cms/videos/') && !key.includes('..') && key.length <= 180;
+}
+
+function getPublicMediaUrl(env, key) {
+  const publicBase = String(env.R2_PUBLIC_URL || 'https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev').replace(/\/+$/, '');
+  return `${publicBase}/${key}`;
+}
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -397,6 +423,127 @@ export default {
         key: objectKey,
         url: `${publicBase}/${objectKey}`,
       });
+    }
+
+    // ── API: Video Single Upload (<= 12 MB, Authenticated) ──
+    if (pathname === '/api/cms/video/single' && method === 'PUT') {
+      if (!isAllowedOrigin(request, url)) {
+        return json({ ok: false, error: 'Forbidden origin' }, 403);
+      }
+      const user = await getAuthenticatedUser(request, env);
+      if (!user) return json({ ok: false, error: 'Unauthorized' }, 401);
+      if (!env.MEDIA_R2) return json({ ok: false, error: 'R2 binding MEDIA_R2 is not configured' }, 503);
+
+      const contentType = String(request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+      const ext = ALLOWED_VIDEO_MIME.get(contentType);
+      if (!ext) {
+        return json({ ok: false, error: 'Only MP4, WebM, and MOV videos are allowed' }, 400);
+      }
+      const buffer = await request.arrayBuffer();
+      if (buffer.byteLength === 0) return json({ ok: false, error: 'Empty video body' }, 400);
+      if (buffer.byteLength > MAX_SINGLE_VIDEO_BYTES) {
+        return json({ ok: false, error: 'Use multipart upload for videos larger than 12 MB' }, 413);
+      }
+      const filename = request.headers.get('X-File-Name') || 'video';
+      const objectKey = `cms/videos/${Date.now()}-${safeVideoSlug(filename)}-${randomHex(4)}.${ext}`;
+      await env.MEDIA_R2.put(objectKey, buffer, {
+        httpMetadata: {
+          contentType,
+          cacheControl: 'public, max-age=31536000, immutable',
+        },
+      });
+      return json({ ok: true, key: objectKey, url: getPublicMediaUrl(env, objectKey) });
+    }
+
+    // ── API: Start R2 Multipart Video Upload (Authenticated) ──
+    if (pathname === '/api/cms/video/start' && method === 'POST') {
+      if (!isAllowedOrigin(request, url)) {
+        return json({ ok: false, error: 'Forbidden origin' }, 403);
+      }
+      const user = await getAuthenticatedUser(request, env);
+      if (!user) return json({ ok: false, error: 'Unauthorized' }, 401);
+      if (!env.MEDIA_R2) return json({ ok: false, error: 'R2 binding MEDIA_R2 is not configured' }, 503);
+
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON body' }, 400); }
+      const contentType = String(body.contentType || 'video/mp4').split(';')[0].trim().toLowerCase();
+      const ext = ALLOWED_VIDEO_MIME.get(contentType);
+      if (!ext) return json({ ok: false, error: 'Only MP4, WebM, and MOV videos are allowed' }, 400);
+      const size = Number(body.size || 0);
+      if (size > MAX_VIDEO_BYTES) {
+        return json({ ok: false, error: 'Video must be 500 MB or smaller' }, 413);
+      }
+      const objectKey = `cms/videos/${Date.now()}-${safeVideoSlug(body.filename)}-${randomHex(4)}.${ext}`;
+      const mpu = await env.MEDIA_R2.createMultipartUpload(objectKey, {
+        httpMetadata: {
+          contentType,
+          cacheControl: 'public, max-age=31536000, immutable',
+        },
+      });
+      return json({ ok: true, key: mpu.key, uploadId: mpu.uploadId });
+    }
+
+    // ── API: Upload R2 Multipart Video Chunk (Authenticated) ──
+    if (pathname === '/api/cms/video/part' && method === 'PUT') {
+      if (!isAllowedOrigin(request, url)) {
+        return json({ ok: false, error: 'Forbidden origin' }, 403);
+      }
+      const user = await getAuthenticatedUser(request, env);
+      if (!user) return json({ ok: false, error: 'Unauthorized' }, 401);
+      if (!env.MEDIA_R2) return json({ ok: false, error: 'R2 binding MEDIA_R2 is not configured' }, 503);
+
+      const key = url.searchParams.get('key') || '';
+      const uploadId = url.searchParams.get('uploadId') || '';
+      const partNumber = parseInt(url.searchParams.get('partNumber') || '', 10);
+      if (!isValidVideoKey(key) || !uploadId || !Number.isInteger(partNumber) || partNumber < 1 || partNumber > 10000) {
+        return json({ ok: false, error: 'Invalid key, uploadId, or partNumber' }, 400);
+      }
+      const buffer = await request.arrayBuffer();
+      if (buffer.byteLength === 0) return json({ ok: false, error: 'Empty chunk' }, 400);
+      const mpu = env.MEDIA_R2.resumeMultipartUpload(key, uploadId);
+      const uploaded = await mpu.uploadPart(partNumber, buffer);
+      return json({ ok: true, partNumber: uploaded.partNumber, etag: uploaded.etag });
+    }
+
+    // ── API: Complete R2 Multipart Video Upload (Authenticated) ──
+    if (pathname === '/api/cms/video/complete' && method === 'POST') {
+      if (!isAllowedOrigin(request, url)) {
+        return json({ ok: false, error: 'Forbidden origin' }, 403);
+      }
+      const user = await getAuthenticatedUser(request, env);
+      if (!user) return json({ ok: false, error: 'Unauthorized' }, 401);
+      if (!env.MEDIA_R2) return json({ ok: false, error: 'R2 binding MEDIA_R2 is not configured' }, 503);
+
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON body' }, 400); }
+      const { key, uploadId, parts } = body || {};
+      if (!isValidVideoKey(key) || !uploadId || !Array.isArray(parts) || parts.length === 0) {
+        return json({ ok: false, error: 'Invalid multipart completion payload' }, 400);
+      }
+      const mpu = env.MEDIA_R2.resumeMultipartUpload(key, uploadId);
+      await mpu.complete(parts.map((p) => ({ partNumber: Number(p.partNumber), etag: String(p.etag) })));
+      return json({ ok: true, key, url: getPublicMediaUrl(env, key) });
+    }
+
+    // ── API: Abort R2 Multipart Video Upload (Authenticated) ──
+    if (pathname === '/api/cms/video/abort' && method === 'POST') {
+      if (!isAllowedOrigin(request, url)) {
+        return json({ ok: false, error: 'Forbidden origin' }, 403);
+      }
+      const user = await getAuthenticatedUser(request, env);
+      if (!user) return json({ ok: false, error: 'Unauthorized' }, 401);
+      if (!env.MEDIA_R2) return json({ ok: false, error: 'R2 binding MEDIA_R2 is not configured' }, 503);
+
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid JSON body' }, 400); }
+      const { key, uploadId } = body || {};
+      if (!isValidVideoKey(key) || !uploadId) {
+        return json({ ok: false, error: 'Invalid key or uploadId' }, 400);
+      }
+      try {
+        await env.MEDIA_R2.resumeMultipartUpload(key, uploadId).abort();
+      } catch {}
+      return json({ ok: true });
     }
 
     // ── Default: Serve Static Assets from _site/ ──

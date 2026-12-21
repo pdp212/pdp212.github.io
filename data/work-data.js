@@ -253,20 +253,32 @@
     var r2MetaOverrides = (cmsOverrides && cmsOverrides.r2Meta && typeof cmsOverrides.r2Meta === 'object')
       ? cmsOverrides.r2Meta
       : {};
+
+    var uploadedRaw = (cmsOverrides && Array.isArray(cmsOverrides.uploadedVideos))
+      ? cmsOverrides.uploadedVideos.filter(function (v) { return v && v.url && v.hidden !== true; })
+      : [];
+    var uploadedNormalized = uploadedRaw.map(function (raw, idx) {
+      var item = Object.assign({}, raw, { mediaType: 'video' });
+      return normalizeItem(item, idx);
+    }).filter(Boolean);
+
     var r2Normalized = currentRawR2.map(function (raw, idx) {
       var override = raw && raw.key ? r2MetaOverrides[raw.key] : null;
       var merged = override ? Object.assign({}, raw, override) : raw;
-      return normalizeItem(merged, idx);
+      if (merged && merged.hidden === true) return null;
+      return normalizeItem(merged, uploadedNormalized.length + idx);
     }).filter(Boolean);
 
     var extSource = (cmsOverrides && Array.isArray(cmsOverrides.externalProjects))
       ? cmsOverrides.externalProjects
       : EXTERNAL_PROJECTS;
     var externalNormalized = extSource.map(function (item, idx) {
-      return normalizeItem(item, r2Normalized.length + idx);
+      return normalizeItem(item, uploadedNormalized.length + r2Normalized.length + idx);
     }).filter(Boolean);
-    currentR2Items = r2Normalized;
-    return r2Normalized.concat(externalNormalized);
+
+    var allVideos = uploadedNormalized.concat(r2Normalized);
+    currentR2Items = allVideos;
+    return allVideos.concat(externalNormalized);
   }
 
   function applyCmsOverrides(projectsPayload) {
@@ -286,6 +298,7 @@
       r2Meta[k] = Object.assign({}, R2_PROJECT_META[k]);
     });
     return {
+      uploadedVideos: [],
       r2Meta: r2Meta,
       externalProjects: EXTERNAL_PROJECTS.map(function (p) { return Object.assign({}, p); }),
     };

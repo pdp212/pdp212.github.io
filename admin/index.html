@@ -112,8 +112,19 @@
       <!-- TAB: WORK -->
       <div class="tab-panel" data-panel="work" hidden>
         <div class="admin-card">
+          <div class="card-head-row">
+            <div>
+              <h2>Dự án Video tải lên trực tiếp (MP4 / WebM)</h2>
+              <p class="muted">Tải video MP4 / WebM / MOV trực tiếp lên Cloudflare R2 (tối đa 500 MB, chia gói 8 MB có thanh tiến trình). Dự án mới sẽ hiện ngay đầu trang #work và Featured Work.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="addUploadedVideoBtn">+ Tải lên dự án Video mới</button>
+          </div>
+          <div id="uploadedVideosList" class="project-list"></div>
+        </div>
+
+        <div class="admin-card" style="margin-top:20px;">
           <h2>Video gốc trên Cloudflare R2</h2>
-          <p class="muted">5 video chính phát trực tiếp từ Cloudflare R2. Bạn có thể sửa vai trò (EN/VI), hạng mục, thiết bị, mô tả bàn giao.</p>
+          <p class="muted">5 video chính phát trực tiếp từ Cloudflare R2. Bạn có thể đổi Tên dự án, Tag, Ẩn/Hiện, vai trò (EN/VI), thiết bị và mô tả bàn giao.</p>
           <div id="r2ProjectsList" class="project-list"></div>
         </div>
 
