@@ -3,9 +3,12 @@
  */
 function renderMeta() {
   var p = PORTFOLIO_DATA.profile;
-  var title = p.fullName + ' — ' + p.role;
+  var role = (window.I18n && window.I18n.pick) ? window.I18n.pick(p, 'role') : p.role;
+  var title = p.fullName + ' — ' + role;
   document.title = title;
-  var metaDesc = 'Portfolio của ' + p.fullName + ' — ' + p.role + ' tại ' + p.location + '.';
+  var prefix = (window.I18n && window.I18n.t) ? window.I18n.t('meta.descPrefix', 'Portfolio of ') : 'Portfolio của ';
+  var inWord = (window.I18n && window.I18n.t) ? window.I18n.t('meta.descIn', ' in ') : ' tại ';
+  var metaDesc = prefix + p.fullName + ' — ' + role + inWord + p.location + '.';
   var descEl = el('pageDesc');
   if (descEl) descEl.setAttribute('content', metaDesc);
   var ogTitleEl = el('ogTitle');

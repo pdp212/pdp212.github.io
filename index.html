@@ -80,20 +80,30 @@
     <div class="nav-inner">
       <a href="#home" class="nav-logo" aria-label="PDP — Back to Home">PDP</a>
       <ul class="nav-links" role="list">
-        <li><a href="#home" class="nav-link active" aria-current="page">Home</a></li>
-        <li><a href="#work" class="nav-link">Work</a></li>
-        <li><a href="#profile" class="nav-link">Profile</a></li>
-        <li><a href="#contact" class="nav-link">Contact</a></li>
+        <li><a href="#home" class="nav-link active" aria-current="page" data-i18n="nav.home">Home</a></li>
+        <li><a href="#work" class="nav-link" data-i18n="nav.work">Work</a></li>
+        <li><a href="#profile" class="nav-link" data-i18n="nav.profile">Profile</a></li>
+        <li><a href="#contact" class="nav-link" data-i18n="nav.contact">Contact</a></li>
       </ul>
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="Language switcher">
+        <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
+        <span class="lang-sep" aria-hidden="true">/</span>
+        <button type="button" class="lang-btn" data-lang="vi" aria-pressed="false">VI</button>
+      </div>
       <button class="nav-burger" id="navBurger" aria-label="Open menu" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
     </div>
     <div class="nav-mobile" id="navMobile" aria-hidden="true">
-      <a href="#home" class="nav-mobile-link">Home</a>
-      <a href="#work" class="nav-mobile-link">Work</a>
-      <a href="#profile" class="nav-mobile-link">Profile</a>
-      <a href="#contact" class="nav-mobile-link">Contact</a>
+      <a href="#home" class="nav-mobile-link" data-i18n="nav.home">Home</a>
+      <a href="#work" class="nav-mobile-link" data-i18n="nav.work">Work</a>
+      <a href="#profile" class="nav-mobile-link" data-i18n="nav.profile">Profile</a>
+      <a href="#contact" class="nav-mobile-link" data-i18n="nav.contact">Contact</a>
+      <div class="lang-switch lang-switch-mobile" role="group" aria-label="Language switcher">
+        <button type="button" class="lang-btn is-active" data-lang="en" aria-pressed="true">EN</button>
+        <span class="lang-sep" aria-hidden="true">/</span>
+        <button type="button" class="lang-btn" data-lang="vi" aria-pressed="false">VI</button>
+      </div>
     </div>
   </nav>
 
@@ -139,6 +149,8 @@
   <!-- ═ UTILITIES ═ -->
   <script src="src/utils/dom.js"></script>
   <script src="src/utils/accessibility.js"></script>
+  <script src="src/utils/i18n.js"></script>
+  <script src="src/utils/cms-sync.js"></script>
 
   <!-- ═ PAGE MODULES ═ -->
   <script src="src/render/hero.js"></script>

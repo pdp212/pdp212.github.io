@@ -12,6 +12,11 @@ PORTFOLIO_DATA.profile = {
   workplace: 'Silver Swallows Studio',
   location: 'Hải Châu, Đà Nẵng, Việt Nam',
   heroVertText: 'PRODUCTION SPECIALIST',
+  vi: {
+    role: 'Dựng phim & Quay phim | Motion Designer',
+    slogan: '"Chuẩn xác kỹ thuật. Tầm nhìn điện ảnh. Nâng tầm từng khung hình."',
+    heroVertText: 'CHUYÊN VIÊN SẢN XUẤT',
+  },
 };
 
 PORTFOLIO_DATA.showreel = {

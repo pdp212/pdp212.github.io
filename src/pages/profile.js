@@ -10,22 +10,30 @@ function renderProfilePage() {
 
   var esc = typeof escapeHtml === 'function' ? escapeHtml : function (v) { return v; };
   var urlSafe = typeof safeUrl === 'function' ? safeUrl : function (v) { return v; };
+  var isVi = window.I18n && window.I18n.getLang() === 'vi';
+  var tr = (window.I18n && window.I18n.t) ? window.I18n.t : function (_, fb) { return fb; };
+  var viData = (isVi && a.vi) ? a.vi : null;
 
-  var bioHtml = a.bio.map(function (para) {
+  var bioList = (viData && Array.isArray(viData.bio)) ? viData.bio : a.bio;
+  var bioHtml = bioList.map(function (para) {
     return '<p>' + parseMarkdown(para) + '</p>';
   }).join('');
 
-  var skillHtml = a.skills.map(function (skill, i) {
+  var skillList = (viData && Array.isArray(viData.skills)) ? viData.skills : a.skills;
+  var skillHtml = skillList.map(function (skill, i) {
     return '<span class="skill-item" role="listitem">' + esc(skill) + '</span>'
-      + (i < a.skills.length - 1 ? '<span class="skill-sep" aria-hidden="true">|</span>' : '');
+      + (i < skillList.length - 1 ? '<span class="skill-sep" aria-hidden="true">|</span>' : '');
   }).join('');
 
-  var barsHtml = a.skillBars.map(function (bar) {
+  var barsHtml = a.skillBars.map(function (bar, idx) {
     var level = parseInt(bar.level, 10) || 0;
+    var labelText = (viData && Array.isArray(viData.skillBars) && viData.skillBars[idx] && viData.skillBars[idx].label)
+      ? viData.skillBars[idx].label
+      : bar.label;
     return ''
       + '<div class="skill-bar-item">'
       +   '<div class="skill-bar-header">'
-      +     '<span class="skill-bar-label">' + esc(bar.label) + '</span>'
+      +     '<span class="skill-bar-label">' + esc(labelText) + '</span>'
       +   '</div>'
       +   '<div class="skill-bar">'
       +     '<div class="skill-fill" style="--fill:' + level + '%"></div>'
@@ -33,18 +41,20 @@ function renderProfilePage() {
       + '</div>';
   }).join('');
 
-  var eduHtml = a.education.map(function (edu) {
+  var eduHtml = a.education.map(function (edu, idx) {
+    var viEdu = (viData && Array.isArray(viData.education) && viData.education[idx]) ? viData.education[idx] : {};
     var iconUrl = edu.icon ? urlSafe(edu.icon) : '';
     var iconHtml = iconUrl
       ? '<img src="' + iconUrl + '" alt="" class="edu-icon-img" loading="lazy" style="width:70px;height:70px;object-fit:contain;opacity:0.9;margin-right:4px;">'
       : '<span class="edu-icon" aria-hidden="true">◈</span>';
-    var periodStr = edu.period ? ' · ' + esc(edu.period) : '';
+    var periodText = viEdu.period || edu.period;
+    var periodStr = periodText ? ' · ' + esc(periodText) : '';
     return ''
       + '<div class="edu-card">'
       +   iconHtml
       +   '<div>'
-      +     '<p class="edu-degree">' + esc(edu.degree) + '</p>'
-      +     '<p class="edu-school">' + esc(edu.school) + periodStr + '</p>'
+      +     '<p class="edu-degree">' + esc(viEdu.degree || edu.degree) + '</p>'
+      +     '<p class="edu-school">' + esc(viEdu.school || edu.school) + periodStr + '</p>'
       +   '</div>'
       + '</div>';
   }).join('');
@@ -52,11 +62,17 @@ function renderProfilePage() {
   var expList = Array.isArray(a.experience) ? a.experience : [];
   var expHtml = expList.length
     ? '<div class="experience-block fade-in" data-delay="150">'
-      +   '<p class="skills-eyebrow">Work Experience</p>'
-      +   expList.map(function (exp) {
-            var metaParts = [exp.period, exp.location].filter(Boolean).map(esc).join(' · ');
-            var respHtml = Array.isArray(exp.responsibilities) && exp.responsibilities.length
-              ? '<ul class="exp-list">' + exp.responsibilities.map(function (item) {
+      +   '<p class="skills-eyebrow">' + esc(tr('profile.experience', 'Work Experience')) + '</p>'
+      +   expList.map(function (exp, idx) {
+            var viExp = (viData && Array.isArray(viData.experience) && viData.experience[idx]) ? viData.experience[idx] : {};
+            var pos = viExp.position || exp.position;
+            var company = viExp.company || exp.company;
+            var period = viExp.period || exp.period;
+            var loc = viExp.location || exp.location;
+            var respArr = Array.isArray(viExp.responsibilities) && viExp.responsibilities.length ? viExp.responsibilities : exp.responsibilities;
+            var metaParts = [period, loc].filter(Boolean).map(esc).join(' · ');
+            var respHtml = Array.isArray(respArr) && respArr.length
+              ? '<ul class="exp-list">' + respArr.map(function (item) {
                   return '<li>' + esc(item) + '</li>';
                 }).join('') + '</ul>'
               : '';
@@ -64,8 +80,8 @@ function renderProfilePage() {
               + '<article class="exp-card">'
               +   '<div class="exp-header">'
               +     '<div>'
-              +       '<h4 class="exp-position">' + esc(exp.position) + '</h4>'
-              +       '<p class="exp-company">' + esc(exp.company) + '</p>'
+              +       '<h4 class="exp-position">' + esc(pos) + '</h4>'
+              +       '<p class="exp-company">' + esc(company) + '</p>'
               +     '</div>'
               +     (metaParts ? '<span class="exp-meta">' + metaParts + '</span>' : '')
               +   '</div>'
@@ -75,21 +91,26 @@ function renderProfilePage() {
       + '</div>'
     : '';
 
+  var aiVi = (viData && viData.ai) ? viData.ai : null;
+  var p1 = (aiVi && aiVi.pillars && aiVi.pillars[0]) || {};
+  var p2 = (aiVi && aiVi.pillars && aiVi.pillars[1]) || {};
+  var p3 = (aiVi && aiVi.pillars && aiVi.pillars[2]) || {};
+
   container.innerHTML = ''
     + '<section class="section about-section" aria-label="Profile and Background">'
     +   '<div class="section-header fade-in">'
     +     '<div class="section-header-line-left" aria-hidden="true"></div>'
-    +     '<h2 class="section-title">Profile</h2>'
+    +     '<h2 class="section-title">' + esc(tr('profile.title', 'Profile')) + '</h2>'
     +     '<div class="section-header-line" aria-hidden="true"></div>'
     +   '</div>'
     +   '<div class="about-layout">'
     +     '<div class="about-text fade-in" data-delay="0">'
-    +       '<p class="about-eyebrow">' + esc(a.eyebrow) + '</p>'
-    +       '<h3 class="about-headline">' + esc(a.headlineLine1) + '<br/><em>' + esc(a.headlineLine2) + '</em></h3>'
+    +       '<p class="about-eyebrow">' + esc((viData && viData.eyebrow) || a.eyebrow) + '</p>'
+    +       '<h3 class="about-headline">' + esc((viData && viData.headlineLine1) || a.headlineLine1) + '<br/><em>' + esc((viData && viData.headlineLine2) || a.headlineLine2) + '</em></h3>'
     +       '<div class="about-body">' + bioHtml + '</div>'
     +     '</div>'
     +     '<div class="about-skills fade-in" data-delay="200">'
-    +       '<p class="skills-eyebrow">Core Competencies</p>'
+    +       '<p class="skills-eyebrow">' + esc(tr('profile.competencies', 'Core Competencies')) + '</p>'
     +       '<div class="skills-text" role="list">' + skillHtml + '</div>'
     +       '<div class="skills-grid" aria-hidden="true">' + barsHtml + '</div>'
     +       '<div class="education-cards">' + eduHtml + '</div>'
@@ -99,32 +120,30 @@ function renderProfilePage() {
     +   '<div class="profile-ai-divider" aria-hidden="true"></div>'
     +   '<div class="ai-layout">'
     +     '<div class="ai-intro fade-in" data-delay="0">'
-    +       '<p class="ai-eyebrow">The Next Layer of Production</p>'
-    +       '<h3 class="ai-headline">Where Human Craft<br/><em>Meets Machine Intelligence</em></h3>'
-    +       '<p class="ai-body">'
-    +         'I integrate Generative AI tools and Workflow Automation directly into the post-production pipeline — not to replace creativity, but to amplify it.'
-    +       '</p>'
+    +       '<p class="ai-eyebrow">' + esc((aiVi && aiVi.eyebrow) || tr('profile.aiEyebrow', 'The Next Layer of Production')) + '</p>'
+    +       '<h3 class="ai-headline">' + esc((aiVi && aiVi.headlineLine1) || tr('profile.aiHeadline1', 'Where Human Craft')) + '<br/><em>' + esc((aiVi && aiVi.headlineLine2) || tr('profile.aiHeadline2', 'Meets Machine Intelligence')) + '</em></h3>'
+    +       '<p class="ai-body">' + esc((aiVi && aiVi.body) || tr('profile.aiBody')) + '</p>'
     +     '</div>'
     +     '<div class="ai-pillars">'
     +       '<div class="ai-pillar fade-in" data-delay="0">'
     +         '<div class="ai-pillar-number" aria-hidden="true">I</div>'
     +         '<div class="ai-pillar-content">'
-    +           '<h4 class="ai-pillar-title">AI Workflow Automation</h4>'
-    +           '<p class="ai-pillar-desc">Automate repetitive post-production tasks such as auto-transcription, smart cutting, scene detection, and batch exporting — reducing post-production time by up to 60% while maintaining cinematic quality.</p>'
+    +           '<h4 class="ai-pillar-title">' + esc(p1.title || tr('profile.aiPillar1Title', 'AI Workflow Automation')) + '</h4>'
+    +           '<p class="ai-pillar-desc">' + esc(p1.desc || tr('profile.aiPillar1Desc')) + '</p>'
     +         '</div>'
     +       '</div>'
     +       '<div class="ai-pillar fade-in" data-delay="100">'
     +         '<div class="ai-pillar-number" aria-hidden="true">II</div>'
     +         '<div class="ai-pillar-content">'
-    +           '<h4 class="ai-pillar-title">Generative AI Tools</h4>'
-    +           '<p class="ai-pillar-desc">Leverage Generative AI models such as Midjourney, Runway, and ElevenLabs for concept art, B-roll generation, and voice synthesis — expanding production capabilities without increasing the budget.</p>'
+    +           '<h4 class="ai-pillar-title">' + esc(p2.title || tr('profile.aiPillar2Title', 'Generative AI Tools')) + '</h4>'
+    +           '<p class="ai-pillar-desc">' + esc(p2.desc || tr('profile.aiPillar2Desc')) + '</p>'
     +         '</div>'
     +       '</div>'
     +       '<div class="ai-pillar fade-in" data-delay="200">'
     +         '<div class="ai-pillar-number" aria-hidden="true">III</div>'
     +         '<div class="ai-pillar-content">'
-    +           '<h4 class="ai-pillar-title">Vibe Coding — Python &amp; Manim</h4>'
-    +           '<p class="ai-pillar-desc">Using “Vibe Coding” with the Python Manim library to create mathematically precise motion: data visualization, kinetic typography, and technical motion graphics.</p>'
+    +           '<h4 class="ai-pillar-title">' + esc(p3.title || tr('profile.aiPillar3Title', 'Vibe Coding — Python & Manim')) + '</h4>'
+    +           '<p class="ai-pillar-desc">' + esc(p3.desc || tr('profile.aiPillar3Desc')) + '</p>'
     +         '</div>'
     +       '</div>'
     +     '</div>'
@@ -151,7 +170,7 @@ function renderProfilePage() {
     +     '</div>'
     +     '<div class="ai-quote fade-in" data-delay="400">'
     +       '<blockquote>'
-    +         '<p>"Code is just another brush. Logic is just another lens."</p>'
+    +         '<p>' + esc((aiVi && aiVi.quote) || tr('profile.aiQuote', '"Code is just another brush. Logic is just another lens."')) + '</p>'
     +         '<cite>— P.Đ.Phát</cite>'
     +       '</blockquote>'
     +     '</div>'

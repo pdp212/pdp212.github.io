@@ -1,6 +1,7 @@
 {
   "name": "pdp212-github-io",
-  "compatibility_date": "2026-12-11",
+  "main": "./worker.js",
+  "compatibility_date": "2026-12-21",
   "routes": [
     {
       "pattern": "alopdp.com",
@@ -17,8 +18,26 @@
   ],
   "assets": {
     "directory": "./_site",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/auth/*"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CMS_KV",
+      "id": "c7cac29791c94e72adc93b8149840e56"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_R2",
+      "bucket_name": "pdp212-profile"
+    }
+  ],
+  "vars": {
+    "ADMIN_EMAIL": "phanducphat2310@gmail.com",
+    "R2_PUBLIC_URL": "https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev"
   },
   "observability": {
     "enabled": true,

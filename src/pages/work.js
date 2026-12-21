@@ -45,10 +45,24 @@
     return typeof safeUrl === 'function' ? safeUrl(val) : val;
   }
 
+  function tr(key, fallback) {
+    return (window.I18n && typeof window.I18n.t === 'function')
+      ? window.I18n.t(key, fallback)
+      : (fallback !== undefined ? fallback : key);
+  }
+
+  function pickField(item, field, fallback) {
+    return (window.I18n && typeof window.I18n.pick === 'function')
+      ? window.I18n.pick(item, field, fallback)
+      : ((item && item[field] !== undefined && item[field] !== null) ? item[field] : (fallback !== undefined ? fallback : ''));
+  }
+
+  var lastFullscreenItem = null;
+
   function syncMuteButton() {
     if (!fsMuteBtn || !fsVideo) return;
     var isMuted = !!fsVideo.muted;
-    fsMuteBtn.textContent = isMuted ? 'SOUND: OFF' : 'SOUND: ON';
+    fsMuteBtn.textContent = isMuted ? tr('work.soundOff', 'SOUND: OFF') : tr('work.soundOn', 'SOUND: ON');
     fsMuteBtn.setAttribute('aria-pressed', isMuted ? 'true' : 'false');
     fsMuteBtn.setAttribute('aria-label', isMuted ? 'Unmute screening audio' : 'Mute screening audio');
   }
@@ -165,7 +179,7 @@
     reelItems.forEach(function (item, index) {
       var displayTag = item.tag || 'FILM';
       var displayName = item.name || 'UNTITLED';
-      var displayRole = item.role || '';
+      var displayRole = pickField(item, 'role', '');
       var safeTag = esc(displayTag);
       var safeName = esc(displayName);
       var safeRole = esc(displayRole);
@@ -181,7 +195,7 @@
         : '<video class="cinema-screen-video" data-src="' + safeVideoUrl + '" loading="lazy" width="1920" height="1080" loop muted playsinline webkit-playsinline preload="none"></video>';
 
       var sourceBadge = mediaType === 'youtube'
-        ? '<span class="cinema-source-badge">YOUTUBE EMBED ↗</span>'
+        ? '<span class="cinema-source-badge">' + esc(tr('work.youtubeBadge', 'YOUTUBE EMBED ↗')) + '</span>'
         : '';
 
       screensHtml += ''
@@ -207,17 +221,17 @@
 
     var filterBarHtml = ''
       + '<div class="work-filter-bar" role="group" aria-label="Filter projects by role">'
-      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'all' ? ' is-active' : '') + '" data-work-filter="all" aria-pressed="' + (activeFilter === 'all') + '">ALL</button>'
-      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'production' ? ' is-active' : '') + '" data-work-filter="production" aria-pressed="' + (activeFilter === 'production') + '">PRODUCTION</button>'
-      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'post-production' ? ' is-active' : '') + '" data-work-filter="post-production" aria-pressed="' + (activeFilter === 'post-production') + '">POST-PRODUCTION</button>'
+      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'all' ? ' is-active' : '') + '" data-work-filter="all" aria-pressed="' + (activeFilter === 'all') + '">' + esc(tr('work.filterAll', 'ALL')) + '</button>'
+      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'production' ? ' is-active' : '') + '" data-work-filter="production" aria-pressed="' + (activeFilter === 'production') + '">' + esc(tr('work.filterProduction', 'PRODUCTION')) + '</button>'
+      +   '<button type="button" class="work-filter-btn' + (activeFilter === 'post-production' ? ' is-active' : '') + '" data-work-filter="post-production" aria-pressed="' + (activeFilter === 'post-production') + '">' + esc(tr('work.filterPost', 'POST-PRODUCTION')) + '</button>'
       + '</div>';
 
     container.innerHTML = ''
       + '<section class="work-cinema-room" id="workCinemaRoom" aria-label="Dark Cinema Screening Room">'
       +   '<div class="cinema-micro-annotation">'
-      +     '<span class="cinema-anno-left">[ PDP ARCHIVE ]</span>'
+      +     '<span class="cinema-anno-left">' + esc(tr('work.archiveLabel', '[ PDP ARCHIVE ]')) + '</span>'
       +     filterBarHtml
-      +     '<span class="cinema-anno-right" aria-hidden="true"><span class="cinema-anno-dot"></span> CONTINUOUS REEL</span>'
+      +     '<span class="cinema-anno-right" aria-hidden="true"><span class="cinema-anno-dot"></span> ' + esc(tr('work.reelLabel', 'CONTINUOUS REEL').replace(/^■\s*/, '')) + '</span>'
       +   '</div>'
       +   '<div class="cinema-screen-reel" id="cinemaScreenReel" role="feed" aria-label="Continuous video screening reel">'
       +     screensHtml
@@ -369,18 +383,28 @@
     if (!fsDrawer || !item) return;
 
     var catLabels = Array.isArray(item.categories)
-      ? item.categories.map(function (c) { return c === 'production' ? 'PRODUCTION' : 'POST-PRODUCTION'; }).join(' · ')
+      ? item.categories.map(function (c) {
+          return c === 'production'
+            ? tr('work.filterProduction', 'PRODUCTION')
+            : tr('work.filterPost', 'POST-PRODUCTION');
+        }).join(' · ')
       : '';
 
+    var roleVal = pickField(item, 'role', '');
+    var dateVal = pickField(item, 'date', '');
+    var deliverablesVal = pickField(item, 'deliverables', '');
+    var gearVal = pickField(item, 'gear', '');
+    var colorVal = pickField(item, 'colorWorkflow', '');
+
     var rows = [];
-    if (item.role) rows.push({ label: 'ROLE', value: item.role });
-    if (catLabels) rows.push({ label: 'DISCIPLINE', value: catLabels });
-    if (item.client) rows.push({ label: 'CLIENT', value: item.client });
-    if (item.partner) rows.push({ label: 'PARTNER / STUDIO', value: item.partner });
-    if (item.date) rows.push({ label: 'DATE', value: item.date });
-    if (item.deliverables) rows.push({ label: 'DELIVERABLES', value: item.deliverables });
-    if (item.gear) rows.push({ label: 'CAMERA & RIG', value: item.gear });
-    if (item.colorWorkflow) rows.push({ label: 'COLOR & POST', value: item.colorWorkflow });
+    if (roleVal) rows.push({ label: tr('credits.role', 'ROLE'), value: roleVal });
+    if (catLabels) rows.push({ label: tr('credits.discipline', 'DISCIPLINE'), value: catLabels });
+    if (item.client) rows.push({ label: tr('credits.client', 'CLIENT'), value: item.client });
+    if (item.partner) rows.push({ label: tr('credits.partner', 'PARTNER / STUDIO'), value: item.partner });
+    if (dateVal) rows.push({ label: tr('credits.date', 'DATE'), value: dateVal });
+    if (deliverablesVal) rows.push({ label: tr('credits.deliverables', 'DELIVERABLES'), value: deliverablesVal });
+    if (gearVal) rows.push({ label: tr('credits.gear', 'CAMERA & RIG'), value: gearVal });
+    if (colorVal) rows.push({ label: tr('credits.colorWorkflow', 'COLOR & POST'), value: colorVal });
 
     var rowsHtml = rows.map(function (r) {
       return ''
@@ -394,7 +418,7 @@
     if (Array.isArray(item.btsImages) && item.btsImages.length > 0) {
       btsHtml = ''
         + '<div class="credits-bts">'
-        +   '<p class="credits-subhead">ON-SET DOCUMENTATION</p>'
+        +   '<p class="credits-subhead">' + esc(tr('credits.bts', 'ON-SET DOCUMENTATION')) + '</p>'
         +   '<div class="credits-bts-grid">'
         +     item.btsImages.map(function (imgSrc) {
                 return '<img src="' + urlSafe(imgSrc) + '" alt="On-set behind the scenes: ' + esc(item.name) + '" loading="lazy" />';
@@ -407,10 +431,10 @@
     if (item.behanceUrl || item.mediaType === 'youtube') {
       linksHtml = '<div class="credits-links">';
       if (item.behanceUrl) {
-        linksHtml += '<a href="' + urlSafe(item.behanceUrl) + '" target="_blank" rel="noopener noreferrer" class="credits-ext-link">View on Behance ↗</a>';
+        linksHtml += '<a href="' + urlSafe(item.behanceUrl) + '" target="_blank" rel="noopener noreferrer" class="credits-ext-link">' + esc(tr('credits.behance', 'View on Behance ↗')) + '</a>';
       }
       if (item.mediaType === 'youtube' && item.url) {
-        linksHtml += '<a href="' + urlSafe(item.url) + '" target="_blank" rel="noopener noreferrer" class="credits-ext-link">Watch on YouTube ↗</a>';
+        linksHtml += '<a href="' + urlSafe(item.url) + '" target="_blank" rel="noopener noreferrer" class="credits-ext-link">' + esc(tr('credits.youtube', 'Watch on YouTube ↗')) + '</a>';
       }
       linksHtml += '</div>';
     }
@@ -484,6 +508,7 @@
 
     if (!fsOverlay) return;
 
+    lastFullscreenItem = item;
     renderCreditsDrawer(item);
     setCreditsDrawerOpen(false);
 
@@ -875,9 +900,36 @@
     });
   }
 
+  function refreshLanguage() {
+    if (isFullscreenOpen && lastFullscreenItem) {
+      renderCreditsDrawer(lastFullscreenItem);
+      syncMuteButton();
+    }
+    var workContainer = el('page-work');
+    if (workContainer && workContainer.innerHTML.trim() !== '') {
+      if (isWorkPageActive && !isFullscreenOpen) {
+        var keepY = window.scrollY;
+        renderWorkPage({ deferObserver: true });
+        ensureSet1Position();
+        if (keepY > 0) {
+          var reel = el('cinemaScreenReel');
+          var setH = reel ? reel.offsetHeight / 3 : 0;
+          if (setH > 0 && keepY >= setH && keepY < setH * 2) {
+            window.scrollTo({ top: keepY, behavior: 'instant' });
+            currentScrollY = keepY;
+          }
+        }
+        initScreenVideoObserver();
+      } else if (!isWorkPageActive) {
+        renderWorkPage({ deferObserver: true });
+      }
+    }
+  }
+
   window.renderWorkPage = renderWorkPage;
   window.WorkCinema = {
     render: renderWorkPage,
+    refreshLanguage: refreshLanguage,
     setFilter: setFilter,
     getFilter: function () { return activeFilter; },
     onEnterWork: onEnterWork,

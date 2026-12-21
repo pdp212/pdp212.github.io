@@ -14,30 +14,38 @@
 
   var R2_PROJECT_META = {
     'can2016_gyro_speedram.mp4': {
-      categories: ['production', 'post-production'],
-      role: 'Event Videographer & Colorist (Delog / Rec.709 Grading)',
+      categories: ['production'],
+      role: 'Event Videographer (Raw / Delogged Footage Delivery)',
+      role_vi: 'Quay phim sự kiện (Giao file gốc / Delog Rec.709)',
       client: 'Viettien House',
       partner: 'FADIN & UDY Agency',
       date: 'November 2026',
-      deliverables: 'Event Recap Video, Full S-Log3 Raw Footage & Custom Graded Rec.709 Delivery',
-      gear: 'Sony FX3 · Sony FE 16-35mm f/2.8 GM / Tamron 28-75mm f/2.8 G2 · DJI RS 3 Pro',
-      colorWorkflow: '10-bit 4:2:2 S-Log3 / S-Gamut3.Cine; batch color-managed & delogged to Rec.709 in DaVinci Resolve',
+      date_vi: 'Tháng 11/2026',
+      deliverables: 'Full S-Log3 Raw Footage & Batch Delogged Rec.709 Agency Handoff',
+      deliverables_vi: 'Toàn bộ file quay gốc S-Log3 & xuất Delog Rec.709 bàn giao Agency',
+      gear: 'Sony FX3 · Sony FE 16-35mm f/2.8 GM · DJI RS 3 Pro',
+      colorWorkflow: 'Shot in 10-bit 4:2:2 S-Log3 / S-Gamut3.Cine; batch delogged to Rec.709 for agency handoff',
+      colorWorkflow_vi: 'Quay 10-bit 4:2:2 S-Log3 / S-Gamut3.Cine; xử lý delog Rec.709 hàng loạt bàn giao Agency',
     },
     'RECAP_EDVN2026_wedr2.002.mp4': {
       categories: ['production', 'post-production'],
-      role: 'Production & Post-Production',
+      role: 'Event Videographer & Video Editor',
+      role_vi: 'Quay phim & Dựng phim sự kiện',
     },
     'SHORT_BAMBIBEERCLUB.mp4': {
       categories: ['production', 'post-production'],
-      role: 'Production & Post-Production',
+      role: 'Event Videographer & Video Editor',
+      role_vi: 'Quay phim & Dựng phim sự kiện',
     },
     'WED_PHUNGTUONG.wed.mp4': {
       categories: ['post-production'],
       role: 'Post-Production',
+      role_vi: 'Dựng phim & Hậu kỳ',
     },
     'WED_TUTRA.001.mp4': {
       categories: ['post-production'],
       role: 'Post-Production',
+      role_vi: 'Dựng phim & Hậu kỳ',
     },
   };
 
@@ -56,10 +64,13 @@
       name: 'Phía Sau Cơn Mưa — Libber Band',
       categories: ['production'],
       role: 'Technical Crew (On-Set Production)',
+      role_vi: 'Kỹ thuật hiện trường (Sản xuất)',
       client: 'Libber Band',
       partner: 'Silver Swallows Studio · Dir. Dương UK',
       date: 'June 2026',
+      date_vi: 'Tháng 6/2026',
       deliverables: 'Official Music Video & Official Teaser',
+      deliverables_vi: 'MV chính thức & Teaser chính thức',
       gear: 'CINEB Equipment · Studio Production at Silver Swallows Studio',
       poster: 'assets/images/projects/phia-sau-con-mua.webp',
     },
@@ -73,6 +84,7 @@
       name: 'Đón Xuân & Điệp khúc Mùa xuân',
       categories: ['production'],
       role: 'Camera Operator & Lighting',
+      role_vi: 'Quay phim & Ánh sáng',
       client: 'Duy Tan University',
       partner: 'Silver Swallows Studio',
       date: '2026',
@@ -90,6 +102,7 @@
       name: 'Twinkling Yuletide Medley | Khải Yến',
       categories: ['production'],
       role: 'Lighting',
+      role_vi: 'Ánh sáng',
       client: 'Khải Yến Official',
       partner: 'Silver Swallows Studio',
       date: '2025',
@@ -107,6 +120,7 @@
       name: 'Green Christmas in White',
       categories: ['production'],
       role: 'Camera Assistant',
+      role_vi: 'Phụ máy quay (Camera Assistant)',
       client: 'Khải Yến ft. Hồng Minh · Duy Tan University',
       partner: 'Silver Swallows Studio',
       date: '2025',
@@ -129,6 +143,7 @@
       name: 'Sao Cha Không',
       categories: ['production', 'post-production'],
       role: 'Director & Post-Production',
+      role_vi: 'Đạo diễn & Hậu kỳ',
       client: 'Bee Media & Blue Team',
       date: '2023',
       poster: 'assets/images/projects/sao-cha-khong.webp',
@@ -185,12 +200,17 @@
       poster: raw.poster || null,
       categories: categories,
       role: raw.role || meta.role || 'Post-Production',
+      role_vi: raw.role_vi || meta.role_vi || null,
       client: raw.client || meta.client || null,
       partner: raw.partner || meta.partner || null,
       date: raw.date || meta.date || null,
+      date_vi: raw.date_vi || meta.date_vi || null,
       deliverables: raw.deliverables || meta.deliverables || null,
+      deliverables_vi: raw.deliverables_vi || meta.deliverables_vi || null,
       gear: raw.gear || meta.gear || null,
+      gear_vi: raw.gear_vi || meta.gear_vi || null,
       colorWorkflow: raw.colorWorkflow || meta.colorWorkflow || null,
+      colorWorkflow_vi: raw.colorWorkflow_vi || meta.colorWorkflow_vi || null,
       behanceUrl: raw.behanceUrl || meta.behanceUrl || null,
       btsImages: Array.isArray(raw.btsImages) ? raw.btsImages.slice() : (Array.isArray(meta.btsImages) ? meta.btsImages.slice() : null),
     };
@@ -198,6 +218,8 @@
 
   var currentItems = null;
   var currentR2Items = null;
+  var currentRawR2 = null;
+  var cmsOverrides = null;
   var currentSource = 'loading';
   var currentStatus = 'loading';
   var listeners = [];
@@ -227,12 +249,46 @@
   }
 
   function buildCombinedItems(r2RawList) {
-    var r2Normalized = r2RawList.map(normalizeItem).filter(Boolean);
-    var externalNormalized = EXTERNAL_PROJECTS.map(function (item, idx) {
+    currentRawR2 = Array.isArray(r2RawList) ? r2RawList.slice() : [];
+    var r2MetaOverrides = (cmsOverrides && cmsOverrides.r2Meta && typeof cmsOverrides.r2Meta === 'object')
+      ? cmsOverrides.r2Meta
+      : {};
+    var r2Normalized = currentRawR2.map(function (raw, idx) {
+      var override = raw && raw.key ? r2MetaOverrides[raw.key] : null;
+      var merged = override ? Object.assign({}, raw, override) : raw;
+      return normalizeItem(merged, idx);
+    }).filter(Boolean);
+
+    var extSource = (cmsOverrides && Array.isArray(cmsOverrides.externalProjects))
+      ? cmsOverrides.externalProjects
+      : EXTERNAL_PROJECTS;
+    var externalNormalized = extSource.map(function (item, idx) {
       return normalizeItem(item, r2Normalized.length + idx);
     }).filter(Boolean);
     currentR2Items = r2Normalized;
     return r2Normalized.concat(externalNormalized);
+  }
+
+  function applyCmsOverrides(projectsPayload) {
+    if (!projectsPayload || typeof projectsPayload !== 'object') return;
+    cmsOverrides = projectsPayload;
+    if (currentRawR2 && currentRawR2.length > 0) {
+      currentItems = buildCombinedItems(currentRawR2);
+      window.WORK_VIDEOS = currentItems;
+      window.WORK_MOCK_VIDEOS = currentItems;
+      notifyListeners();
+    }
+  }
+
+  function getCmsSnapshot() {
+    var r2Meta = {};
+    Object.keys(R2_PROJECT_META).forEach(function (k) {
+      r2Meta[k] = Object.assign({}, R2_PROJECT_META[k]);
+    });
+    return {
+      r2Meta: r2Meta,
+      externalProjects: EXTERNAL_PROJECTS.map(function (p) { return Object.assign({}, p); }),
+    };
   }
 
   function loadVideos(customUrl) {
@@ -321,6 +377,8 @@
       return window.WORK_MANIFEST_URL || DEFAULT_MANIFEST_URL;
     },
     parseKey: parseKey,
+    applyCmsOverrides: applyCmsOverrides,
+    getCmsSnapshot: getCmsSnapshot,
     ready: function () {
       return initialLoadPromise;
     },

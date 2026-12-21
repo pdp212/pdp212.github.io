@@ -41,10 +41,12 @@
     var safeTag = typeof escapeHtml === 'function' ? escapeHtml(displayTag) : displayTag;
     var safeName = typeof escapeHtml === 'function' ? escapeHtml(displayName) : displayName;
     var safeVideoUrl = typeof safeUrl === 'function' ? safeUrl(videoUrl) : videoUrl;
-    var safeRole = typeof escapeHtml === 'function' ? escapeHtml(p.role) : p.role;
-    var safeSlogan = typeof escapeHtml === 'function' ? escapeHtml(p.slogan || '') : (p.slogan || '');
+    var tr = (window.I18n && window.I18n.t) ? window.I18n.t : function (_, fb) { return fb; };
+    var pick = (window.I18n && window.I18n.pick) ? window.I18n.pick : function (o, k) { return o[k]; };
+    var safeRole = typeof escapeHtml === 'function' ? escapeHtml(pick(p, 'role')) : pick(p, 'role');
+    var safeSlogan = typeof escapeHtml === 'function' ? escapeHtml(pick(p, 'slogan') || '') : (pick(p, 'slogan') || '');
     var safeLocation = typeof escapeHtml === 'function' ? escapeHtml(p.location) : p.location;
-    var safeVertText = typeof escapeHtml === 'function' ? escapeHtml(p.heroVertText || 'PRODUCTION SPECIALIST') : (p.heroVertText || 'PRODUCTION SPECIALIST');
+    var safeVertText = typeof escapeHtml === 'function' ? escapeHtml(pick(p, 'heroVertText') || 'PRODUCTION SPECIALIST') : (pick(p, 'heroVertText') || 'PRODUCTION SPECIALIST');
 
     var tickerItems = [
       'CINEMATIC EDITING',
@@ -67,8 +69,8 @@
       + '<section class="hero-section" aria-label="Hero">'
       + '<div class="hero-inner">'
       + '<div class="hero-top-bar fade-in" data-delay="0">'
-      + '<p class="hero-eyebrow">PORTFOLIO ◆ 2026</p>'
-      + '<div class="hero-availability">● AVAILABLE FOR PROJECTS</div>'
+      + '<p class="hero-eyebrow">' + escapeHtml(tr('home.eyebrow', 'PORTFOLIO ◆ 2026')) + '</p>'
+      + '<div class="hero-availability">' + escapeHtml(tr('home.availability', '● AVAILABLE FOR PROJECTS')) + '</div>'
       + '</div>'
       + '<h1 class="hero-name fade-in" data-delay="100">'
       + '<span class="hero-name-line hero-line-solid">' + splitTextToSpans(p.nameLine1 || 'PHAN DUC') + '</span>'
@@ -81,7 +83,7 @@
       + '<p class="hero-slogan" id="heroSlogan" data-slogan-text="' + safeSlogan + '">' + safeSlogan + '</p>'
       + '</div>'
       + '<div class="hero-location-block">'
-      + '<span class="meta-label">BASED IN</span>'
+      + '<span class="meta-label">' + escapeHtml(tr('home.basedIn', 'BASED IN')) + '</span>'
       + '<span class="meta-value">' + safeLocation + '</span>'
       + '</div>'
       + '</div>'
@@ -97,9 +99,9 @@
       + '<div class="featured-header">'
       + '<div class="home-featured-heading-block">'
       + '<span class="section-number">01.</span>'
-      + '<h2 class="featured-title">FEATURED WORK</h2>'
+      + '<h2 class="featured-title">' + escapeHtml(tr('home.featuredTitle', 'FEATURED WORK')) + '</h2>'
       + '</div>'
-      + '<a href="#work" class="btn-outline view-all-btn" id="homeViewAllBtn">View All Projects → WORK</a>'
+      + '<a href="#work" class="btn-outline view-all-btn" id="homeViewAllBtn">' + escapeHtml(tr('home.viewAll', 'View All Projects → WORK')) + '</a>'
       + '</div>'
       + '<div class="home-featured-card" id="homeFeaturedCard" role="button" tabindex="0" aria-label="Featured screening: ' + safeTag + ' — ' + safeName + '. Click to enter WORK Cinema">'
       + '<div class="home-featured-media">'
@@ -108,7 +110,7 @@
       + '<div class="cinema-film-grain" aria-hidden="true"></div>'
       + '<div class="cinema-screen-curtain" aria-hidden="true"></div>'
       + '<div class="home-featured-overlay" aria-hidden="true">'
-      + '<span class="home-featured-overlay-badge">ENTER WORK CINEMA ↗</span>'
+      + '<span class="home-featured-overlay-badge">' + escapeHtml(tr('home.enterCinema', 'ENTER WORK CINEMA ↗')) + '</span>'
       + '</div>'
       + '</div>'
       + '<div class="cinema-screen-meta">'
@@ -117,8 +119,8 @@
       + '</div>'
       + '</div>'
       + '<div class="home-cta-box">'
-      + '<p class="home-cta-text">Explore the complete archive of cinematography, documentary, and motion design projects.</p>'
-      + '<a href="#work" class="btn-accent" id="homeOpenArchiveBtn">Open Complete Portfolio Archive ↗</a>'
+      + '<p class="home-cta-text">' + escapeHtml(tr('home.ctaText', 'Explore the complete archive of cinematography, documentary, and motion design projects.')) + '</p>'
+      + '<a href="#work" class="btn-accent" id="homeOpenArchiveBtn">' + escapeHtml(tr('home.openArchive', 'Open Complete Portfolio Archive ↗')) + '</a>'
       + '</div>'
       + '</section>';
 

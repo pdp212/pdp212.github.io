@@ -24,6 +24,10 @@ function renderContactPage() {
 
   var esc = typeof escapeHtml === 'function' ? escapeHtml : function (v) { return v; };
   var urlSafe = typeof safeUrl === 'function' ? safeUrl : function (v) { return v; };
+  var isVi = window.I18n && window.I18n.getLang() === 'vi';
+  var tr = (window.I18n && window.I18n.t) ? window.I18n.t : function (_, fb) { return fb; };
+  var viC = (isVi && c.vi) ? c.vi : null;
+  var sloganText = (window.I18n && window.I18n.pick) ? window.I18n.pick(p, 'slogan') : p.slogan;
 
   var phoneDisplay = c.phone.replace(/(\d{4})(\d{3})(\d{3})/, '$1 $2 $3');
   var icons = c.icons || {};
@@ -43,17 +47,17 @@ function renderContactPage() {
     + '<section class="section contact-section" aria-label="Contact Information">'
     +   '<div class="section-header fade-in">'
     +     '<div class="section-header-line-left" aria-hidden="true"></div>'
-    +     '<h2 class="section-title">Contact</h2>'
+    +     '<h2 class="section-title">' + esc(tr('contact.title', 'Contact')) + '</h2>'
     +     '<div class="section-header-line" aria-hidden="true"></div>'
     +   '</div>'
     +   '<div class="contact-layout">'
     +     '<div class="contact-headline fade-in" data-delay="0">'
-    +       '<h3 class="contact-big">Let\'s create<br/><em>something</em><br/>extraordinary.</h3>'
-    +       '<div class="contact-availability-badge">● CURRENTLY OPEN FOR PRODUCTION &amp; FREELANCE</div>'
-    +       '<p class="contact-subtext">Available for commercial cinematography, post-production supervision, documentary editing, and motion design worldwide.</p>'
+    +       '<h3 class="contact-big">' + esc((viC && viC.headlineLine1) || tr('contact.headline1', "Let's create")) + '<br/><em>' + esc((viC && viC.headlineEm) || tr('contact.headlineEm', 'something')) + '</em><br/>' + esc((viC && viC.headlineLine3) || tr('contact.headline3', 'extraordinary.')) + '</h3>'
+    +       '<div class="contact-availability-badge">' + esc((viC && viC.availability) || tr('contact.availability', '● CURRENTLY OPEN FOR PRODUCTION & FREELANCE')) + '</div>'
+    +       '<p class="contact-subtext">' + esc((viC && viC.subtext) || tr('contact.subtext', 'Available for commercial cinematography, post-production supervision, documentary editing, and motion design worldwide.')) + '</p>'
     +       '<div class="contact-action-box">'
-    +         '<a href="' + safeInquiryHref + '" class="btn-accent contact-cta-btn">Send Project Inquiry ↗</a>'
-    +         '<button type="button" class="btn-outline contact-copy-btn" id="copyEmailBtn">Copy Email</button>'
+    +         '<a href="' + safeInquiryHref + '" class="btn-accent contact-cta-btn">' + esc((viC && viC.ctaLabel) || tr('contact.cta', 'Send Project Inquiry ↗')) + '</a>'
+    +         '<button type="button" class="btn-outline contact-copy-btn" id="copyEmailBtn">' + esc((viC && viC.copyLabel) || tr('contact.copyEmail', 'Copy Email')) + '</button>'
     +         '<span class="contact-copy-status" id="copyEmailStatus" role="status" aria-live="polite"></span>'
     +       '</div>'
     +     '</div>'
@@ -61,19 +65,19 @@ function renderContactPage() {
     +       '<div class="contact-row">'
     +         '<span class="contact-label">'
     +           (icons.email ? '<img src="' + urlSafe(icons.email) + '" class="contact-icon" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:12px;opacity:0.85;">' : '')
-    +           'Email</span>'
+    +           esc(tr('contact.labelEmail', 'Email')) + '</span>'
     +         '<a href="' + safeEmailHref + '" class="contact-value" id="contactEmail">' + safeEmail + '</a>'
     +       '</div>'
     +       '<div class="contact-divider" aria-hidden="true"></div>'
     +       '<div class="contact-row">'
-    +         '<span class="contact-label">Hotline</span>'
+    +         '<span class="contact-label">' + esc(tr('contact.labelHotline', 'Hotline')) + '</span>'
     +         '<a href="' + safePhoneHref + '" class="contact-value" id="contactPhone">' + safePhoneDisplay + '</a>'
     +       '</div>'
     +       '<div class="contact-divider" aria-hidden="true"></div>'
     +       '<div class="contact-row">'
     +         '<span class="contact-label">'
     +           (icons.location ? '<img src="' + urlSafe(icons.location) + '" class="contact-icon" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:12px;opacity:0.85;">' : '')
-    +           'Location</span>'
+    +           esc(tr('contact.labelLocation', 'Location')) + '</span>'
     +         '<span class="contact-value">' + safeContactLocation + '</span>'
     +       '</div>'
     +       '<div class="contact-divider" aria-hidden="true"></div>'
@@ -89,8 +93,8 @@ function renderContactPage() {
     +   '<footer class="site-footer" role="contentinfo">'
     +     '<div class="footer-inner">'
     +       '<p class="footer-name">' + esc(p.fullName) + '</p>'
-    +       '<p class="footer-copy">© ' + esc(c.copyrightYear || 2026) + ' · All rights reserved · ' + esc(p.location) + '</p>'
-    +       '<p class="footer-slogan">' + esc(p.slogan) + '</p>'
+    +       '<p class="footer-copy">© ' + esc(c.copyrightYear || 2026) + ' · ' + esc((viC && viC.footerCopy) || tr('contact.footerRights', 'All rights reserved')) + ' · ' + esc(p.location) + '</p>'
+    +       '<p class="footer-slogan">' + esc(sloganText) + '</p>'
     +     '</div>'
     +   '</footer>'
     + '</section>';
@@ -103,7 +107,7 @@ function renderContactPage() {
       var emailStr = c.email || '';
       function showStatus(ok) {
         copyStatus.textContent = ok
-          ? 'Copied ' + emailStr + ' to clipboard.'
+          ? ((viC && viC.copiedPrefix) || tr('contact.copied', 'Copied')) + ' ' + emailStr + (isVi ? '' : ' ' + tr('contact.toClipboard', 'to clipboard.'))
           : 'Email: ' + emailStr;
         clearTimeout(statusTimer);
         statusTimer = setTimeout(function () {

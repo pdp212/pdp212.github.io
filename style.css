@@ -334,6 +334,64 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.1;
   width: 100%;
 }
 
+/* Language Switcher (EN / VI — transparent floating typography matching #navbar) */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  pointer-events: auto;
+  margin-left: 1rem;
+}
+
+.lang-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  padding: 2px 0;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.48);
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.lang-btn:hover {
+  color: #FFFFFF;
+}
+
+.lang-btn.is-active {
+  color: #FFFFFF;
+  font-weight: 700;
+  border-bottom-color: #C5A880;
+}
+
+.lang-btn:focus-visible {
+  outline: 1px solid #C5A880;
+  outline-offset: 2px;
+}
+
+.lang-sep {
+  font-size: 0.65rem;
+  color: rgba(255, 255, 255, 0.32);
+  user-select: none;
+}
+
+.lang-switch-mobile {
+  margin: 0.9rem 0 0.25rem;
+  padding-top: 0.25rem;
+}
+
+@media (max-width: 768px) {
+  .nav-inner > .lang-switch {
+    display: none;
+  }
+}
+
 .nav-burger {
   display: none;
   flex-direction: column;

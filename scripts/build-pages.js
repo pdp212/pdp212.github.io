@@ -247,6 +247,49 @@ function main() {
     fs.copyFileSync(src, dest);
   }
 
+  // 3b. Copy admin/ static dashboard files and generate _site/admin/defaults.json
+  const adminSrcDir = path.join(rootDir, 'admin');
+  const adminOutDir = path.join(outDir, 'admin');
+  if (fs.existsSync(adminSrcDir)) {
+    fs.mkdirSync(adminOutDir, { recursive: true });
+    for (const file of ['index.html', 'admin.css', 'admin.js']) {
+      const src = path.join(adminSrcDir, file);
+      if (!fs.existsSync(src)) {
+        throw new Error(`Missing admin file: admin/${file}`);
+      }
+      fs.copyFileSync(src, path.join(adminOutDir, file));
+    }
+
+    // Build defaults.json cleanly from data/*.js via isolated VM sandbox
+    const sandbox = {
+      PORTFOLIO_DATA: {},
+      window: { location: { search: '' } },
+      fetch: () => Promise.resolve({ ok: false, status: 0, json: () => Promise.resolve([]) }),
+      console: { log() {}, warn() {}, error() {} },
+    };
+    sandbox.window.window = sandbox.window;
+    vm.createContext(sandbox);
+    for (const dataFile of ['data/profile.js', 'data/about.js', 'data/contact.js', 'data/work-data.js']) {
+      const code = fs.readFileSync(path.join(rootDir, dataFile), 'utf-8');
+      vm.runInContext(code, sandbox, { filename: dataFile });
+    }
+    const r2Manifest = JSON.parse(fs.readFileSync(manifestSrc, 'utf-8'));
+    const projectsSnap = sandbox.window.WorkData && typeof sandbox.window.WorkData.getCmsSnapshot === 'function'
+      ? sandbox.window.WorkData.getCmsSnapshot()
+      : { r2Meta: {}, externalProjects: [] };
+    const defaultsPayload = {
+      generatedAt: new Date().toISOString(),
+      r2Manifest,
+      content: {
+        profile: sandbox.PORTFOLIO_DATA.profile || {},
+        about: sandbox.PORTFOLIO_DATA.about || {},
+        contact: sandbox.PORTFOLIO_DATA.contact || {},
+        projects: projectsSnap,
+      },
+    };
+    fs.writeFileSync(path.join(adminOutDir, 'defaults.json'), JSON.stringify(defaultsPayload, null, 2), 'utf-8');
+  }
+
   // 4. Minify style.css -> style.min.css
   const rawCss = fs.readFileSync(path.join(rootDir, 'style.css'), 'utf-8');
   const minCss = minifyCssSafely(rawCss);
@@ -312,6 +355,10 @@ function main() {
     'style.min.css',
     'app.bundle.min.js',
     'data/work-manifest.json',
+    'admin/index.html',
+    'admin/admin.css',
+    'admin/admin.js',
+    'admin/defaults.json',
     '_headers',
     'robots.txt',
     'sitemap.xml',
@@ -324,6 +371,7 @@ function main() {
   }
 
   const forbiddenOutputs = [
+    'worker.js',
     'video-pipeline',
     'scripts',
     'wrangler.jsonc',

@@ -22,4 +22,16 @@ PORTFOLIO_DATA.contact = {
   },
 
   copyrightYear: 2026,
+
+  vi: {
+    headlineLine1: 'Cùng tạo nên',
+    headlineEm: 'điều gì đó',
+    headlineLine3: 'khác biệt.',
+    availability: '● ĐANG MỞ LỊCH NHẬN JOB QUAY DỰNG & FREELANCE',
+    subtext: 'Sẵn sàng đồng hành trong các dự án quay phim sự kiện, quảng cáo, hậu kỳ video tài liệu và thiết kế chuyển động.',
+    ctaLabel: 'Gửi yêu cầu hợp tác ↗',
+    copyLabel: 'Sao chép Email',
+    copiedPrefix: 'Đã sao chép',
+    footerCopy: 'Bản quyền thuộc về Phan Đức Phát',
+  },
 };

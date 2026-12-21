@@ -5,6 +5,11 @@
 (function () {
   'use strict';
 
+  // ── Initialize Language Switcher (Default: EN) ──
+  if (window.I18n && typeof window.I18n.init === 'function') {
+    window.I18n.init();
+  }
+
   // ── Render Global SEO & Meta ──
   if (typeof renderMeta === 'function') {
     renderMeta();
@@ -19,6 +24,11 @@
   }
   if (typeof renderContactPage === 'function') {
     renderContactPage();
+  }
+
+  // ── Sync live CMS content from Cloudflare KV on production domain ──
+  if (window.CmsSync && typeof window.CmsSync.syncFromServer === 'function') {
+    window.CmsSync.syncFromServer();
   }
 
   // ── Page Reveal Animation ──
