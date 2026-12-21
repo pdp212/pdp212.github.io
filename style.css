@@ -2415,6 +2415,11 @@ body:has(#page-work.active) {
   pointer-events: none;
 }
 
+.cinema-fullscreen-overlay.credits-open .cinema-fullscreen-embed {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .cinema-fullscreen-video {
   width: 100%;
   height: 100%;
