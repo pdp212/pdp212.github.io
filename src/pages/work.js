@@ -190,13 +190,16 @@
       var screenId = 'cinema-screen-' + index;
       var roleChips = formatCategoryChips(item.categories);
 
-      var mediaHtml = mediaType === 'youtube'
+      var isEmbed = mediaType === 'youtube' || mediaType === 'gdrive';
+      var mediaHtml = isEmbed
         ? '<img class="cinema-screen-poster" src="' + safePoster + '" alt="' + safeName + '" loading="lazy" width="1200" height="675" />'
         : '<video class="cinema-screen-video" data-src="' + safeVideoUrl + '" loading="lazy" width="1920" height="1080" loop muted playsinline webkit-playsinline preload="none"></video>';
 
       var sourceBadge = mediaType === 'youtube'
         ? '<span class="cinema-source-badge">' + esc(tr('work.youtubeBadge', 'YOUTUBE EMBED ↗')) + '</span>'
-        : '';
+        : (mediaType === 'gdrive'
+            ? '<span class="cinema-source-badge">' + esc(tr('work.gdriveBadge', 'GOOGLE DRIVE ↗')) + '</span>'
+            : '');
 
       screensHtml += ''
         + '<article class="cinema-screen work-cinema-screen" id="' + screenId + '" data-index="' + index + '" data-project-id="' + safeItemId + '" data-media-type="' + esc(mediaType) + '" data-url="' + safeVideoUrl + '" data-tag="' + safeTag + '" data-name="' + safeName + '" data-role="' + safeRole + '" tabindex="0" role="button" aria-label="Screening: ' + safeTag + ' — ' + safeName + '. Click to inspect or play">'
@@ -428,13 +431,16 @@
     }
 
     var linksHtml = '';
-    if (item.behanceUrl || item.mediaType === 'youtube') {
+    if (item.behanceUrl || item.mediaType === 'youtube' || item.mediaType === 'gdrive') {
       linksHtml = '<div class="credits-links">';
       if (item.behanceUrl) {
         linksHtml += '<a href="' + urlSafe(item.behanceUrl) + '" target="_blank" rel="noopener noreferrer" class="credits-ext-link">' + esc(tr('credits.behance', 'View on Behance ↗')) + '</a>';
       }
       if (item.mediaType === 'youtube' && item.url) {
         linksHtml += '<a href="' + urlSafe(item.url) + '" target="_blank" rel="noopener noreferrer" class="credits-ext-link">' + esc(tr('credits.youtube', 'Watch on YouTube ↗')) + '</a>';
+      }
+      if (item.mediaType === 'gdrive' && item.url) {
+        linksHtml += '<a href="' + urlSafe(item.url) + '" target="_blank" rel="noopener noreferrer" class="credits-ext-link">' + esc(tr('credits.gdrive', 'Watch on Google Drive ↗')) + '</a>';
       }
       linksHtml += '</div>';
     }
@@ -484,6 +490,20 @@
     }
   }
 
+  function mountGoogleDriveEmbed(item) {
+    if (!fsEmbed || !item) return;
+    var driveId = item.driveId;
+    if (!driveId && window.WorkData && typeof window.WorkData.extractDriveFileId === 'function') {
+      driveId = window.WorkData.extractDriveFileId(item.url);
+    }
+    if (!driveId) return;
+    var embedSrc = 'https://drive.google.com/file/d/' + encodeURIComponent(driveId) + '/preview';
+    fsEmbed.innerHTML = ''
+      + '<div class="cinema-embed-frame">'
+      +   '<iframe src="' + embedSrc + '" title="' + esc(item.name) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>'
+      + '</div>';
+  }
+
   // ── Fullscreen Screening Actions ──
   function openFullscreenScreening(screenEl) {
     if (!screenEl || isFullscreenOpen) return;
@@ -512,7 +532,7 @@
     renderCreditsDrawer(item);
     setCreditsDrawerOpen(false);
 
-    if (item.mediaType === 'youtube') {
+    if (item.mediaType === 'youtube' || item.mediaType === 'gdrive') {
       if (fsVideo) {
         fsVideo.pause();
         fsVideo.removeAttribute('src');
@@ -522,7 +542,11 @@
       if (fsMuteBtn) fsMuteBtn.hidden = true;
       if (fsEmbed) {
         fsEmbed.hidden = false;
-        mountYouTubeEmbed(item, item.youtubeId);
+        if (item.mediaType === 'gdrive') {
+          mountGoogleDriveEmbed(item);
+        } else {
+          mountYouTubeEmbed(item, item.youtubeId);
+        }
       }
     } else {
       if (fsEmbed) {

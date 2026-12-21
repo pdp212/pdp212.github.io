@@ -175,6 +175,38 @@
     };
   }
 
+  function extractDriveFileId(input) {
+    if (!input) return null;
+    var s = String(input).trim();
+    if (!s) return null;
+    if (/^[a-zA-Z0-9_-]{20,}$/.test(s) && s.indexOf('/') === -1 && s.indexOf('.') === -1) {
+      return s;
+    }
+    var m1 = s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/i);
+    if (m1 && m1[1]) return m1[1];
+    var m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/i);
+    if (m2 && m2[1] && /drive\.google\.com|docs\.google\.com/i.test(s)) return m2[1];
+    return null;
+  }
+
+  function normalizePosterUrl(poster, mediaType, youtubeId, driveId) {
+    var raw = poster ? String(poster).trim() : '';
+    if (raw) {
+      if (/drive\.google\.com|docs\.google\.com/i.test(raw)) {
+        var pid = extractDriveFileId(raw);
+        if (pid) return 'https://drive.google.com/thumbnail?id=' + pid + '&sz=w1600';
+      }
+      return raw;
+    }
+    if (mediaType === 'gdrive' && driveId) {
+      return 'https://drive.google.com/thumbnail?id=' + driveId + '&sz=w1600';
+    }
+    if (mediaType === 'youtube' && youtubeId) {
+      return 'https://i.ytimg.com/vi/' + youtubeId + '/hqdefault.jpg';
+    }
+    return null;
+  }
+
   function normalizeItem(raw, index) {
     if (!raw) return null;
     var key = raw.key || ('video-' + (index + 1) + '.mp4');
@@ -183,7 +215,17 @@
     var tag = raw.tag || parsed.tag || 'FILM';
     var name = raw.name || parsed.name || 'UNTITLED';
     var mediaType = raw.mediaType || 'video';
-    var url = raw.url || ('https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/' + key);
+    var driveId = raw.driveId || (mediaType === 'gdrive' ? extractDriveFileId(raw.url) : null);
+    var youtubeId = raw.youtubeId || null;
+    var url = raw.url || '';
+    if (!url) {
+      if (mediaType === 'gdrive' && driveId) {
+        url = 'https://drive.google.com/file/d/' + driveId + '/view';
+      } else {
+        url = 'https://pub-2cc56f19f7ba4dae92294d5baaa8cfc6.r2.dev/' + key;
+      }
+    }
+    var poster = normalizePosterUrl(raw.poster, mediaType, youtubeId, driveId);
     var categories = Array.isArray(raw.categories) && raw.categories.length
       ? raw.categories.slice()
       : (Array.isArray(meta.categories) && meta.categories.length ? meta.categories.slice() : ['post-production']);
@@ -195,9 +237,10 @@
       name: name,
       url: url,
       mediaType: mediaType,
-      youtubeId: raw.youtubeId || null,
+      youtubeId: youtubeId,
+      driveId: driveId || null,
       extraVideos: Array.isArray(raw.extraVideos) ? raw.extraVideos.slice() : null,
-      poster: raw.poster || null,
+      poster: poster,
       categories: categories,
       role: raw.role || meta.role || 'Post-Production',
       role_vi: raw.role_vi || meta.role_vi || null,
@@ -272,7 +315,9 @@
     var extSource = (cmsOverrides && Array.isArray(cmsOverrides.externalProjects))
       ? cmsOverrides.externalProjects
       : EXTERNAL_PROJECTS;
-    var externalNormalized = extSource.map(function (item, idx) {
+    var externalNormalized = extSource.filter(function (item) {
+      return item && item.hidden !== true;
+    }).map(function (item, idx) {
       return normalizeItem(item, uploadedNormalized.length + r2Normalized.length + idx);
     }).filter(Boolean);
 
@@ -390,6 +435,7 @@
       return window.WORK_MANIFEST_URL || DEFAULT_MANIFEST_URL;
     },
     parseKey: parseKey,
+    extractDriveFileId: extractDriveFileId,
     applyCmsOverrides: applyCmsOverrides,
     getCmsSnapshot: getCmsSnapshot,
     ready: function () {

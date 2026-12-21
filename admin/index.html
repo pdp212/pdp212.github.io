@@ -16,12 +16,12 @@
     <div class="admin-topbar-inner">
       <div class="admin-brand">
         <span class="admin-brand-mark">PDP</span>
-        <span class="admin-brand-sub">QUẢN TRỊ NỘI DUNG</span>
+        <span class="admin-brand-sub">QUẢN TRỊ</span>
       </div>
       <div class="admin-topbar-actions" id="topbarActions" hidden>
         <span class="admin-user-email" id="userEmail"></span>
-        <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">Xem web ↗</a>
-        <button type="button" class="btn btn-ghost" id="logoutBtn">Đăng xuất</button>
+        <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Xem web ↗</a>
+        <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">Đăng xuất</button>
       </div>
     </div>
   </header>
@@ -36,13 +36,13 @@
     <section class="admin-login-card" id="loginView" hidden>
       <p class="eyebrow">ALOPDP.COM · ADMIN</p>
       <h1 class="login-title">Đăng nhập quản trị</h1>
-      <p class="login-desc">Chỉnh sửa nội dung song ngữ Anh / Việt, cập nhật vai trò dự án, thêm video YouTube và tải ảnh poster lên thẳng Cloudflare — không cần đụng tới code.</p>
+      <p class="login-desc">Quản lý dự án (YouTube, Google Drive, tải video MP4 lên R2) và chỉnh sửa nội dung song ngữ Anh / Việt — không cần code.</p>
 
       <div class="alert alert-error" id="authError" hidden></div>
 
       <div class="alert alert-warn" id="oauthSetupBox" hidden>
         <strong>Chưa gắn Google OAuth Key</strong>
-        <p>Để bật nút đăng nhập bằng Google, hãy vào Google Cloud Console → Credentials → Create OAuth Client ID (Web application) và dán 2 thông tin sau:</p>
+        <p>Vào Google Cloud Console → Credentials → Create OAuth Client ID (Web application) và dán 2 URL sau:</p>
         <div class="copy-row">
           <div>
             <small>Authorized JavaScript origin</small>
@@ -57,7 +57,6 @@
           </div>
           <button type="button" class="btn btn-ghost btn-sm" data-copy-target="callbackVal">Sao chép</button>
         </div>
-        <p class="muted" style="margin-top:8px;">Sau đó thêm 2 biến bí mật <code>GOOGLE_CLIENT_ID</code> và <code>GOOGLE_CLIENT_SECRET</code> vào Cloudflare Worker <strong>pdp212-github-io</strong>.</p>
       </div>
 
       <a href="/auth/google" class="btn btn-google" id="googleLoginBtn">
@@ -72,100 +71,169 @@
 
     <!-- Authenticated Editor -->
     <section id="editorView" hidden>
-      <div class="editor-toolbar">
-        <nav class="tab-bar" role="tablist" aria-label="Khu vực chỉnh sửa">
-          <button type="button" class="tab-btn is-active" data-tab="home" role="tab">Trang chủ</button>
-          <button type="button" class="tab-btn" data-tab="work" role="tab">Dự án (Work)</button>
-          <button type="button" class="tab-btn" data-tab="profile" role="tab">Hồ sơ (Profile)</button>
-          <button type="button" class="tab-btn" data-tab="contact" role="tab">Liên hệ</button>
-        </nav>
-        <div class="toolbar-actions">
-          <span class="save-meta" id="lastSavedMeta"></span>
-          <button type="button" class="btn btn-ghost" id="resetBtn">Khôi phục mặc định</button>
-          <button type="button" class="btn btn-primary" id="saveBtn">Lưu &amp; Cập nhật web</button>
-        </div>
-      </div>
+      <nav class="tab-bar" role="tablist" aria-label="Khu vực chỉnh sửa">
+        <button type="button" class="tab-btn is-active" data-tab="work" role="tab">Dự án (Work)</button>
+        <button type="button" class="tab-btn" data-tab="home" role="tab">Trang chủ</button>
+        <button type="button" class="tab-btn" data-tab="profile" role="tab">Hồ sơ</button>
+        <button type="button" class="tab-btn" data-tab="contact" role="tab">Liên hệ</button>
+      </nav>
 
       <div class="alert alert-ok" id="statusBanner" hidden></div>
 
-      <!-- TAB: HOME -->
-      <div class="tab-panel" data-panel="home">
-        <div class="admin-card">
-          <h2>Thông tin chính Trang chủ (Hero)</h2>
-          <p class="muted">Nhập song ngữ Tiếng Anh (EN) và Tiếng Việt (VI). Khách vào web lần đầu sẽ thấy EN và có thể bấm VI ở thanh menu.</p>
-          <div class="grid-2">
-            <label class="field"><span>Tên hiển thị đầy đủ</span><input type="text" id="prof_fullName" /></label>
-            <label class="field"><span>Nơi làm việc (Workplace)</span><input type="text" id="prof_workplace" /></label>
-            <label class="field"><span>Tên lớn dòng 1</span><input type="text" id="prof_nameLine1" /></label>
-            <label class="field"><span>Tên lớn dòng 2</span><input type="text" id="prof_nameLine2" /></label>
-            <label class="field"><span>Chức danh (EN)</span><input type="text" id="prof_role" /></label>
-            <label class="field"><span>Chức danh (VI)</span><input type="text" id="prof_role_vi" /></label>
-            <label class="field"><span>Câu slogan (EN)</span><input type="text" id="prof_slogan" /></label>
-            <label class="field"><span>Câu slogan (VI)</span><input type="text" id="prof_slogan_vi" /></label>
-            <label class="field"><span>Địa điểm (Location)</span><input type="text" id="prof_location" /></label>
-            <label class="field"><span>Chữ dọc bên phải (EN)</span><input type="text" id="prof_heroVertText" /></label>
-            <label class="field"><span>Chữ dọc bên phải (VI)</span><input type="text" id="prof_heroVertText_vi" /></label>
+      <!-- TAB: WORK (Default) -->
+      <div class="tab-panel" data-panel="work">
+        <div class="work-toolbar">
+          <div class="filter-pills" role="group" aria-label="Lọc loại dự án">
+            <button type="button" class="pill-btn is-active" data-proj-filter="all">Tất cả</button>
+            <button type="button" class="pill-btn" data-proj-filter="r2">Video R2</button>
+            <button type="button" class="pill-btn" data-proj-filter="youtube">YouTube</button>
+            <button type="button" class="pill-btn" data-proj-filter="gdrive">Google Drive</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="openNewProjectBtn">+ Thêm dự án mới</button>
+        </div>
+
+        <!-- Inline Quick Add Creator Panel -->
+        <div class="admin-card new-project-panel" id="newProjectPanel" hidden>
+          <div class="card-head-row">
+            <div>
+              <h2>Chọn nguồn dự án mới</h2>
+              <p class="muted">Thêm nhanh chỉ trong vài giây — có thể điền thêm chi tiết sau.</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="closeNewProjectBtn">Đóng</button>
+          </div>
+
+          <div class="source-picker">
+            <button type="button" class="source-card is-selected" data-new-source="gdrive">
+              <strong>Google Drive</strong>
+              <small>Dán link chia sẻ video Drive</small>
+            </button>
+            <button type="button" class="source-card" data-new-source="youtube">
+              <strong>YouTube</strong>
+              <small>Dán link MV / Phim ngắn</small>
+            </button>
+            <button type="button" class="source-card" data-new-source="upload">
+              <strong>Tải Video (MP4 / WebM)</strong>
+              <small>Upload thẳng lên R2 (tối đa 500 MB)</small>
+            </button>
+          </div>
+
+          <div class="new-project-form" id="newProjectForm">
+            <!-- Google Drive Form -->
+            <div data-new-fields="gdrive">
+              <label class="field">
+                <span>Link Google Drive video *</span>
+                <input type="url" id="newGdriveUrl" placeholder="https://drive.google.com/file/d/.../view?usp=sharing" />
+              </label>
+              <div class="drive-detect-box" id="newGdrivePreview" hidden></div>
+              <p class="drive-tip">Mẹo: trên Google Drive, nhớ bật quyền chia sẻ <strong>"Bất kỳ ai có đường liên kết đều có thể xem"</strong> để khách phát được video trên web.</p>
+            </div>
+
+            <!-- YouTube Form -->
+            <div data-new-fields="youtube" hidden>
+              <label class="field">
+                <span>Link YouTube (hoặc Video ID) *</span>
+                <input type="text" id="newYoutubeUrl" placeholder="https://www.youtube.com/watch?v=..." />
+              </label>
+              <div class="drive-detect-box" id="newYoutubePreview" hidden></div>
+            </div>
+
+            <!-- Upload R2 Form -->
+            <div data-new-fields="upload" hidden>
+              <p class="muted" style="margin-bottom:8px;">Bấm tạo dự án để mở khung chọn file MP4 / WebM / MOV và thanh tiến trình tải trực tiếp lên Cloudflare R2.</p>
+            </div>
+
+            <div class="grid-2" style="margin-top:12px;">
+              <label class="field">
+                <span>Tên dự án *</span>
+                <input type="text" id="newProjName" placeholder="Ví dụ: Sự kiện Khai trương ABC" />
+              </label>
+              <label class="field">
+                <span>Tag ngắn (EVENT, MUSIC, SHORT...)</span>
+                <input type="text" id="newProjTag" value="EVENT" placeholder="EVENT" />
+              </label>
+            </div>
+
+            <div class="chip-checks" style="margin-top:10px;">
+              <label><input type="checkbox" id="newProjPro" checked /> Sản xuất (PRO)</label>
+              <label><input type="checkbox" id="newProjPost" /> Hậu kỳ (POST)</label>
+            </div>
+
+            <div class="create-actions">
+              <button type="button" class="btn btn-primary" id="confirmAddProjectBtn">Thêm vào danh sách</button>
+              <button type="button" class="btn btn-ghost" id="cancelAddProjectBtn">Hủy</button>
+            </div>
           </div>
         </div>
+
+        <!-- Unified Compact Accordion Project List -->
+        <div id="unifiedProjectsList" class="accordion-list"></div>
       </div>
 
-      <!-- TAB: WORK -->
-      <div class="tab-panel" data-panel="work" hidden>
+      <!-- TAB: HOME -->
+      <div class="tab-panel" data-panel="home" hidden>
         <div class="admin-card">
           <div class="card-head-row">
             <div>
-              <h2>Dự án Video tải lên trực tiếp (MP4 / WebM)</h2>
-              <p class="muted">Tải video MP4 / WebM / MOV trực tiếp lên Cloudflare R2 (tối đa 500 MB, chia gói 8 MB có thanh tiến trình). Dự án mới sẽ hiện ngay đầu trang #work và Featured Work.</p>
+              <h2>Thông tin Trang chủ (Hero)</h2>
+              <p class="muted">Chọn chế độ ngôn ngữ để chỉnh sửa gọn gàng hơn.</p>
             </div>
-            <button type="button" class="btn btn-primary" id="addUploadedVideoBtn">+ Tải lên dự án Video mới</button>
-          </div>
-          <div id="uploadedVideosList" class="project-list"></div>
-        </div>
-
-        <div class="admin-card" style="margin-top:20px;">
-          <h2>Video gốc trên Cloudflare R2</h2>
-          <p class="muted">5 video chính phát trực tiếp từ Cloudflare R2. Bạn có thể đổi Tên dự án, Tag, Ẩn/Hiện, vai trò (EN/VI), thiết bị và mô tả bàn giao.</p>
-          <div id="r2ProjectsList" class="project-list"></div>
-        </div>
-
-        <div class="admin-card" style="margin-top:20px;">
-          <div class="card-head-row">
-            <div>
-              <h2>Dự án YouTube / Behance</h2>
-              <p class="muted">Thêm MV, phim ngắn, dự án Production có link YouTube và tải ảnh poster lên thẳng R2.</p>
+            <div class="lang-mode-bar" role="group" aria-label="Chế độ ngôn ngữ">
+              <button type="button" class="pill-btn is-active" data-lang-mode="vi">Tiếng Việt</button>
+              <button type="button" class="pill-btn" data-lang-mode="en">English</button>
+              <button type="button" class="pill-btn" data-lang-mode="both">Cả hai</button>
             </div>
-            <button type="button" class="btn btn-primary" id="addExternalProjectBtn">+ Thêm dự án YouTube</button>
           </div>
-          <div id="externalProjectsList" class="project-list"></div>
+          <div class="grid-2">
+            <label class="field"><span>Tên hiển thị đầy đủ</span><input type="text" id="prof_fullName" /></label>
+            <label class="field"><span>Nơi làm việc</span><input type="text" id="prof_workplace" /></label>
+            <label class="field"><span>Tên lớn dòng 1</span><input type="text" id="prof_nameLine1" /></label>
+            <label class="field"><span>Tên lớn dòng 2</span><input type="text" id="prof_nameLine2" /></label>
+            <label class="field" data-lf="vi"><span>Chức danh (VI)</span><input type="text" id="prof_role_vi" /></label>
+            <label class="field" data-lf="en"><span>Chức danh (EN)</span><input type="text" id="prof_role" /></label>
+            <label class="field" data-lf="vi"><span>Slogan (VI)</span><input type="text" id="prof_slogan_vi" /></label>
+            <label class="field" data-lf="en"><span>Slogan (EN)</span><input type="text" id="prof_slogan" /></label>
+            <label class="field"><span>Địa điểm</span><input type="text" id="prof_location" /></label>
+            <label class="field" data-lf="vi"><span>Chữ dọc bên phải (VI)</span><input type="text" id="prof_heroVertText_vi" /></label>
+            <label class="field" data-lf="en"><span>Chữ dọc bên phải (EN)</span><input type="text" id="prof_heroVertText" /></label>
+          </div>
         </div>
       </div>
 
       <!-- TAB: PROFILE -->
       <div class="tab-panel" data-panel="profile" hidden>
         <div class="admin-card">
-          <h2>Giới thiệu bản thân (Bio)</h2>
-          <p class="muted">Mỗi đoạn cách nhau bằng 1 dòng trống. Dùng **chữ đậm** để nhấn mạnh từ khóa.</p>
-          <div class="grid-2">
-            <label class="field"><span>Dòng phụ (EN)</span><input type="text" id="about_eyebrow" /></label>
-            <label class="field"><span>Dòng phụ (VI)</span><input type="text" id="about_eyebrow_vi" /></label>
-            <label class="field"><span>Tiêu đề dòng 1 (EN)</span><input type="text" id="about_h1" /></label>
-            <label class="field"><span>Tiêu đề dòng 1 (VI)</span><input type="text" id="about_h1_vi" /></label>
-            <label class="field"><span>Tiêu đề dòng 2 (EN)</span><input type="text" id="about_h2" /></label>
-            <label class="field"><span>Tiêu đề dòng 2 (VI)</span><input type="text" id="about_h2_vi" /></label>
+          <div class="card-head-row">
+            <div>
+              <h2>Giới thiệu bản thân (Bio)</h2>
+              <p class="muted">Mỗi đoạn cách nhau 1 dòng trống. Dùng **chữ đậm** để nhấn mạnh.</p>
+            </div>
+            <div class="lang-mode-bar" role="group" aria-label="Chế độ ngôn ngữ">
+              <button type="button" class="pill-btn is-active" data-lang-mode="vi">Tiếng Việt</button>
+              <button type="button" class="pill-btn" data-lang-mode="en">English</button>
+              <button type="button" class="pill-btn" data-lang-mode="both">Cả hai</button>
+            </div>
           </div>
-          <div class="grid-2" style="margin-top:16px;">
-            <label class="field"><span>Nội dung giới thiệu (EN)</span><textarea id="about_bio_en" rows="10"></textarea></label>
-            <label class="field"><span>Nội dung giới thiệu (VI)</span><textarea id="about_bio_vi" rows="10"></textarea></label>
+          <div class="grid-2">
+            <label class="field" data-lf="vi"><span>Dòng phụ (VI)</span><input type="text" id="about_eyebrow_vi" /></label>
+            <label class="field" data-lf="en"><span>Dòng phụ (EN)</span><input type="text" id="about_eyebrow" /></label>
+            <label class="field" data-lf="vi"><span>Tiêu đề dòng 1 (VI)</span><input type="text" id="about_h1_vi" /></label>
+            <label class="field" data-lf="en"><span>Tiêu đề dòng 1 (EN)</span><input type="text" id="about_h1" /></label>
+            <label class="field" data-lf="vi"><span>Tiêu đề dòng 2 (VI)</span><input type="text" id="about_h2_vi" /></label>
+            <label class="field" data-lf="en"><span>Tiêu đề dòng 2 (EN)</span><input type="text" id="about_h2" /></label>
+          </div>
+          <div class="grid-2" style="margin-top:14px;">
+            <label class="field" data-lf="vi"><span>Nội dung giới thiệu (VI)</span><textarea id="about_bio_vi" rows="9"></textarea></label>
+            <label class="field" data-lf="en"><span>Nội dung giới thiệu (EN)</span><textarea id="about_bio_en" rows="9"></textarea></label>
           </div>
         </div>
 
-        <div class="admin-card" style="margin-top:20px;">
+        <div class="admin-card" style="margin-top:16px;">
           <h2>Kỹ năng &amp; Thanh mức độ</h2>
           <div class="grid-2">
-            <label class="field"><span>Danh sách kỹ năng ngang (EN — mỗi dòng 1 mục)</span><textarea id="about_skills_en" rows="6"></textarea></label>
-            <label class="field"><span>Danh sách kỹ năng ngang (VI — mỗi dòng 1 mục)</span><textarea id="about_skills_vi" rows="6"></textarea></label>
+            <label class="field" data-lf="vi"><span>Kỹ năng ngang (VI — mỗi dòng 1 mục)</span><textarea id="about_skills_vi" rows="6"></textarea></label>
+            <label class="field" data-lf="en"><span>Kỹ năng ngang (EN — mỗi dòng 1 mục)</span><textarea id="about_skills_en" rows="6"></textarea></label>
           </div>
-          <h3 style="margin:20px 0 10px;">5 thanh kỹ năng (mức độ ẩn số % ngoài web)</h3>
+          <h3 style="margin:18px 0 10px;">5 thanh kỹ năng</h3>
           <div id="skillBarsList" class="stack-list"></div>
         </div>
       </div>
@@ -189,6 +257,20 @@
       </div>
     </section>
   </main>
+
+  <!-- Sticky Bottom Save Bar -->
+  <div class="sticky-save-bar" id="stickySaveBar" hidden>
+    <div class="sticky-save-inner">
+      <div class="save-status">
+        <span class="unsaved-dot" id="unsavedDot" hidden>● Có thay đổi chưa lưu</span>
+        <span class="save-meta" id="lastSavedMeta"></span>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="resetBtn">Khôi phục mặc định</button>
+        <button type="button" class="btn btn-primary" id="saveBtn">Lưu &amp; Cập nhật web</button>
+      </div>
+    </div>
+  </div>
 
   <script src="admin.js"></script>
 </body>
